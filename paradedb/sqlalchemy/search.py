@@ -242,6 +242,20 @@ def prox_array(*clauses: _TextClause | ProximityExpr) -> ProximityExpr:
     return ProximityExpr(func.pdb.prox_array(*casted_clauses))
 
 
+def prox_not(
+    include: _TextClause | ProximityExpr,
+    exclude: _TextClause | ProximityExpr,
+    pre_distance: int | None = None,
+    post_distance: int | None = None,
+) -> ProximityExpr:
+    for name, distance in (("pre_distance", pre_distance), ("post_distance", post_distance)):
+        if distance is not None:
+            require_non_negative(distance, field_name=name)
+    return ProximityExpr(
+        func.pdb.prox_not(_to_proximity_operand(include), _to_proximity_operand(exclude), pre_distance, post_distance)
+    )
+
+
 def prox_str(clause: _TextClause) -> ProximityExpr:
     return ProximityExpr(_to_proximity_operand(clause))
 
