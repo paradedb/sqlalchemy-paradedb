@@ -112,6 +112,13 @@ def test_proximity_with_right_associativity(session):
     assert ids == [1]
 
 
+def test_proximity_exclusion(session):
+    prox = search.prox_not("shoes", "running", pre_distance=0)
+    stmt = select(Product.id).where(search.proximity(Product.description, prox))
+    assert_uses_paradedb_scan(session, stmt)
+    list(session.scalars(stmt))
+
+
 def test_proximity_with_prox_array_and_regex(session):
     prox = search.prox_array(search.prox_regex("sl.*"), "running").within(1, "shoes").within(3, "running")
     stmt = select(Product.id).where(search.proximity(Product.description, prox)).order_by(Product.id)
