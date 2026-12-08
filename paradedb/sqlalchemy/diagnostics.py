@@ -25,6 +25,12 @@ def paradedb_index_segments(engine: Engine, index: str) -> list[dict[str, Any]]:
         return _exec_and_collect(conn, "SELECT * FROM pdb.index_segments(%s::regclass)", [index])
 
 
+def paradedb_synonym_expansion(engine: Engine, index: str, input_text: str) -> list[dict[str, Any]]:
+    """Return the tokens and alternatives produced by a synonym index."""
+    with engine.connect() as conn:
+        return _exec_and_collect(conn, "SELECT * FROM pdb.synonym_expansion(%s::regclass, %s)", [index, input_text])
+
+
 def paradedb_verify_index(
     engine: Engine,
     index: str,
@@ -101,6 +107,7 @@ def paradedb_verify_all_indexes(
 __all__ = [
     "paradedb_index_segments",
     "paradedb_indexes",
+    "paradedb_synonym_expansion",
     "paradedb_vector_info",
     "paradedb_vector_config",
     "paradedb_vector_estimator_info",

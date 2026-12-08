@@ -8,6 +8,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from conftest import MockItem, explain_plan_json, walk_plan_nodes
+from paradedb import paradedb_synonym_expansion
 from paradedb.sqlalchemy import search
 
 
@@ -59,6 +60,16 @@ def synonym_tables(engine: Engine, paradedb_ready: None) -> Iterator[None]:
 def synonym_session(engine: Engine, synonym_tables: None) -> Iterator[Session]:
     with Session(engine) as session:
         yield session
+
+
+@pytest.mark.usefixtures("synonym_tables")
+def test_inspects_synonym_expansion(engine: Engine) -> None:
+    rows = paradedb_synonym_expansion(engine, "shop_synonyms_idx", "red sofa")
+
+    assert rows[0] == {"position": 0, "token": "red", "alternatives": ["red"]}
+    assert rows[1]["position"] == 1
+    assert rows[1]["token"] == "sofa"
+    assert "couch" in rows[1]["alternatives"]
 
 
 def _synonym_indexes(session: Session, stmt) -> list[str]:

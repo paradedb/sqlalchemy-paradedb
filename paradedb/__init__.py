@@ -2,6 +2,7 @@ from . import sqlalchemy
 from .sqlalchemy.diagnostics import (
     paradedb_index_segments,
     paradedb_indexes,
+    paradedb_synonym_expansion,
     paradedb_vector_estimator_info,
     paradedb_vector_config,
     paradedb_vector_info,
@@ -58,6 +59,7 @@ __all__ = [
     "parse",
     "paradedb_index_segments",
     "paradedb_indexes",
+    "paradedb_synonym_expansion",
     "paradedb_vector_estimator_info",
     "paradedb_vector_config",
     "paradedb_vector_info",
