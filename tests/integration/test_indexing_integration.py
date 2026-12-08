@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import os
+from uuid import uuid4
 
 import pytest
-from sqlalchemy import Column, Index, Integer, MetaData, String, Table, Text, select, text
+from sqlalchemy import Column, Index, Integer, MetaData, String, Table, Text, create_engine, select, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -206,15 +206,33 @@ def test_paradedb_index_non_text_expression_with_pdb_alias(engine):
     _drop_table_and_index(engine, table_name, index_name)
 
 
+@pytest.fixture
+def pg_search_only_engine(engine):
+    name = f"native_vector_{uuid4().hex}"
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as admin:
+        admin.exec_driver_sql(f"CREATE DATABASE {name} TEMPLATE template0")
+        isolated = create_engine(engine.url.set(database=name))
+        try:
+            with isolated.begin() as conn:
+                conn.exec_driver_sql("CREATE EXTENSION pg_search")
+                installed = conn.exec_driver_sql("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
+                assert installed.first() is None
+            yield isolated
+        finally:
+            try:
+                isolated.dispose()
+            finally:
+                admin.exec_driver_sql(f"DROP DATABASE {name}")
+
+
 @pytest.mark.parametrize(
     ("vector_type", "prefix"),
     [(Vector, "pdb."), (PgVector, "")],
     ids=["native_vector", "pgvector"],
 )
-def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix):
-    if os.environ.get("PARADEDB_NATIVE_ONLY") == "1":
-        with engine.connect() as conn:
-            assert conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).first() is None
+def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix, request):
+    if vector_type is Vector:
+        engine = request.getfixturevalue("pg_search_only_engine")
 
     table_name = "attached_index_items"
     index_name = "attached_index_items_search_idx"
