@@ -15,6 +15,6 @@ def test_vector_diagnostic_sql():
         )
     diagnostics.paradedb_vector_estimator_info(engine, "search_idx", "embedding", [[0.1, 0.2]])
     connection.exec_driver_sql.assert_called_with(
-        "SELECT * FROM paradedb.vector_estimator_info(%s::regclass, %s::text, %s::vector[])",
+        "SELECT * FROM paradedb.vector_estimator_info(%s::regclass, %s::text, %s::pdb.vector[])",
         ("search_idx", "embedding", ["[0.1,0.2]"]),
     )

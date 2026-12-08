@@ -349,13 +349,14 @@ def _strip_relation_qualifiers(expr: str, table_name: str, schema_name: str | No
     return qualifier_re.sub(_strip_match, expr)
 
 
-_DEFAULT_VECTOR_OPCLASS_RE = re.compile(r"\s+vector_l2_ops\s*$")
+_DEFAULT_VECTOR_OPCLASS_RE = re.compile(r"\s+(?:pdb\.)?vector_l2_ops\s*$")
 
 
 def _normalize_paradedb_expression(expr: str) -> str:
     """Normalize ParadeDB expression text to reduce false-positive autogen churn."""
-    # vector_l2_ops is the default opclass, so Postgres omits it from indexdef.
+    # pdb.vector_l2_ops is the default opclass, so Postgres omits it from indexdef.
     normalized = _DEFAULT_VECTOR_OPCLASS_RE.sub("", expr)
+    normalized = re.sub(r"\s+pdb\.(vector_(?:cosine|ip)_ops)\s*$", r" \1", normalized)
     normalized = "".join(normalized.split())
     normalized = normalized.replace('"', "")
     normalized = normalized.replace("::text", "")

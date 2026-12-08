@@ -143,7 +143,7 @@ def _compile_paradedb_field_default(element: ParadeDBField, compiler, **kw: Any)
 
 
 class VectorField(ParadeDBField):
-    """Represents a pgvector column in a ParadeDB index with a distance metric opclass."""
+    """Represents a native vector column in a ParadeDB index with a distance metric opclass."""
 
     inherit_cache = True
     _traverse_internals = [
@@ -225,7 +225,7 @@ class IndexMeta:
     """Maps field name to the tokenizer names used in this index, e.g. ``{"description": ("unicode_words",)}``."""
 
 
-_VECTOR_OPCLASS_TAIL_RE = re.compile(r"\s(vector_(?:l2|cosine|ip)_ops)\s*$")
+_VECTOR_OPCLASS_TAIL_RE = re.compile(r"\s((?:pdb\.)?vector_(?:l2|cosine|ip)_ops)\s*$")
 _ALIAS_RE = re.compile(r"alias\s*=\s*([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE)
 _TOKENIZER_NAME_RE = re.compile(r"::pdb\.([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE)
 _IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -364,7 +364,7 @@ def _extract_where_clause(indexdef: str) -> str | None:
 
 def _extract_trailing_opclass(field_expr: str) -> str | None:
     """Return the trailing vector opclass token from an index field expression, e.g.
-    ``vector_cosine_ops`` from ``vec vector_cosine_ops``. Returns ``None`` for plain fields."""
+    ``pdb.vector_cosine_ops`` from ``vec pdb.vector_cosine_ops``. Returns ``None`` for plain fields."""
     match = _VECTOR_OPCLASS_TAIL_RE.search(field_expr)
     return match.group(1) if match else None
 

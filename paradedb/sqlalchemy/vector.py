@@ -12,9 +12,9 @@ from .errors import InvalidArgumentError
 from .validation import require_positive
 
 VECTOR_OPCLASSES: dict[str, str] = {
-    "l2": "vector_l2_ops",
-    "cosine": "vector_cosine_ops",
-    "ip": "vector_ip_ops",
+    "l2": "pdb.vector_l2_ops",
+    "cosine": "pdb.vector_cosine_ops",
+    "ip": "pdb.vector_ip_ops",
 }
 
 _L2_DISTANCE: Any = operators.custom_op("<->", precedence=5)
@@ -42,7 +42,7 @@ def _deserialize_vector(value: Any) -> list[float]:
 
 
 class Vector(UserDefinedType):
-    """The pgvector ``vector(n)`` column type, mapping Python float sequences to vector literals."""
+    """The ParadeDB ``pdb.vector(n)`` column type, mapping Python float sequences to vector literals."""
 
     cache_ok = True
 
@@ -53,8 +53,8 @@ class Vector(UserDefinedType):
 
     def get_col_spec(self, **kw: Any) -> str:
         if self.dim is None:
-            return "vector"
-        return f"vector({self.dim})"
+            return "pdb.vector"
+        return f"pdb.vector({self.dim})"
 
     def bind_processor(self, dialect):
         def process(value: Any) -> str | None:
@@ -79,7 +79,7 @@ class Vector(UserDefinedType):
         return process
 
 
-ischema_names["vector"] = Vector
+ischema_names["pdb.vector"] = Vector
 
 
 def _to_vector_operand(value: Any) -> ClauseElement:
@@ -89,15 +89,15 @@ def _to_vector_operand(value: Any) -> ClauseElement:
 
 
 def l2_distance(field: ColumnElement, value: Any) -> ColumnElement:
-    """``field <-> value``. Pair with an index opclass of ``vector_l2_ops`` (metric ``"l2"``)."""
+    """``field <-> value``. Pair with an index opclass of ``pdb.vector_l2_ops`` (metric ``"l2"``)."""
     return field.operate(_L2_DISTANCE, _to_vector_operand(value))
 
 
 def cosine_distance(field: ColumnElement, value: Any) -> ColumnElement:
-    """``field <=> value``. Pair with an index opclass of ``vector_cosine_ops`` (metric ``"cosine"``)."""
+    """``field <=> value``. Pair with an index opclass of ``pdb.vector_cosine_ops`` (metric ``"cosine"``)."""
     return field.operate(_COSINE_DISTANCE, _to_vector_operand(value))
 
 
 def inner_product(field: ColumnElement, value: Any) -> ColumnElement:
-    """``field <#> value``. Pair with an index opclass of ``vector_ip_ops`` (metric ``"ip"``)."""
+    """``field <#> value``. Pair with an index opclass of ``pdb.vector_ip_ops`` (metric ``"ip"``)."""
     return field.operate(_INNER_PRODUCT, _to_vector_operand(value))

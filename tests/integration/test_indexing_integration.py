@@ -250,8 +250,8 @@ def test_create_all_with_attached_paradedb_index(engine):
         ).scalar_one()
 
     assert count == 1
-    assert column_type == "vector(3)"
-    assert "embedding vector_cosine_ops" in indexdef
+    assert column_type == "pdb.vector(3)"
+    assert "embedding pdb.vector_cosine_ops" in indexdef
 
     value = [0.5, -1.25, 3.0]
     with engine.begin() as conn:

@@ -135,7 +135,7 @@ def paradedb_vector_estimator_info(
     args = "%s::regclass, %s::text"
     if queries is not None:
         params.append(["[" + ",".join(str(float(value)) for value in query) + "]" for query in queries])
-        args += ", %s::vector[]"
+        args += ", %s::pdb.vector[]"
     sql = f"SELECT * FROM paradedb.vector_estimator_info({args})"
     with engine.connect() as conn:
         return _exec_and_collect(conn, sql, params)

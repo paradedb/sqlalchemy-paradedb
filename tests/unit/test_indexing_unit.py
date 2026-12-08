@@ -335,18 +335,18 @@ def test_extract_paradedb_field_list_parses_tokenizer_casts():
 def test_extract_paradedb_field_list_parses_vector_opclass():
     indexdef = (
         "CREATE INDEX idx ON public.items USING paradedb "
-        "(id, ((description)::pdb.unicode_words('lowercase=true')), embedding vector_cosine_ops) "
+        "(id, ((description)::pdb.unicode_words('lowercase=true')), embedding pdb.vector_cosine_ops) "
         ""
     )
     parts = _extract_paradedb_field_list(indexdef)
-    assert parts[2] == "embedding vector_cosine_ops"
-    assert _extract_trailing_opclass(parts[2]) == "vector_cosine_ops"
+    assert parts[2] == "embedding pdb.vector_cosine_ops"
+    assert _extract_trailing_opclass(parts[2]) == "pdb.vector_cosine_ops"
 
 
 def test_extract_trailing_opclass():
-    assert _extract_trailing_opclass("embedding vector_l2_ops") == "vector_l2_ops"
-    assert _extract_trailing_opclass("embedding vector_cosine_ops") == "vector_cosine_ops"
-    assert _extract_trailing_opclass("embedding vector_ip_ops") == "vector_ip_ops"
+    assert _extract_trailing_opclass("embedding pdb.vector_l2_ops") == "pdb.vector_l2_ops"
+    assert _extract_trailing_opclass("embedding pdb.vector_cosine_ops") == "pdb.vector_cosine_ops"
+    assert _extract_trailing_opclass("embedding pdb.vector_ip_ops") == "pdb.vector_ip_ops"
     assert _extract_trailing_opclass("embedding") is None
     assert _extract_trailing_opclass("id") is None
 
@@ -530,7 +530,7 @@ def test_vector_index_default_metric_compile():
     assert (
         _sql(CreateIndex(idx).compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
         == """\
-CREATE INDEX products_vector_idx ON products USING paradedb (id, description, embedding vector_l2_ops)"""
+CREATE INDEX products_vector_idx ON products USING paradedb (id, description, embedding pdb.vector_l2_ops)"""
     )
     validate_paradedb_index(idx)
 
@@ -545,7 +545,7 @@ def test_vector_index_cosine_metric_compile():
     assert (
         _sql(CreateIndex(idx).compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
         == """\
-CREATE INDEX products_vector_cosine_idx ON products USING paradedb (id, embedding vector_cosine_ops)"""
+CREATE INDEX products_vector_cosine_idx ON products USING paradedb (id, embedding pdb.vector_cosine_ops)"""
     )
 
 
@@ -559,7 +559,7 @@ def test_vector_index_ip_metric_compile():
     assert (
         _sql(CreateIndex(idx).compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
         == """\
-CREATE INDEX products_vector_ip_idx ON products USING paradedb (id, embedding vector_ip_ops)"""
+CREATE INDEX products_vector_ip_idx ON products USING paradedb (id, embedding pdb.vector_ip_ops)"""
     )
 
 
@@ -592,7 +592,7 @@ def test_vector_index_options_compile():
     assert (
         _sql(CreateIndex(idx).compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
         == """\
-CREATE INDEX products_vector_options_idx ON products USING paradedb (id, embedding vector_cosine_ops) WITH (training_sample_ratio = 0.01, target_leaf_size = 32, partition_by = 'id', target_segment_count = 8, quantization = '[1,4]')"""
+CREATE INDEX products_vector_options_idx ON products USING paradedb (id, embedding pdb.vector_cosine_ops) WITH (training_sample_ratio = 0.01, target_leaf_size = 32, partition_by = 'id', target_segment_count = 8, quantization = '[1,4]')"""
     )
     validate_paradedb_index(idx)
 
@@ -608,7 +608,7 @@ def test_vector_index_options_dict_passthrough_compile():
     assert (
         _sql(CreateIndex(idx).compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
         == """\
-CREATE INDEX products_vector_single_option_idx ON products USING paradedb (id, embedding vector_l2_ops) WITH (training_sample_ratio = 0.5)"""
+CREATE INDEX products_vector_single_option_idx ON products USING paradedb (id, embedding pdb.vector_l2_ops) WITH (training_sample_ratio = 0.5)"""
     )
     validate_paradedb_index(idx)
 

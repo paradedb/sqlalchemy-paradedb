@@ -112,11 +112,11 @@ def test_vector_column_ddl_compile():
         Column("embedding", Vector(3)),
     )
     ddl = _sql(CreateTable(items))
-    assert "embedding vector(3)" in ddl
+    assert "embedding pdb.vector(3)" in ddl
 
 
 def test_vector_column_ddl_without_dim():
-    assert Vector().get_col_spec() == "vector"
+    assert Vector().get_col_spec() == "pdb.vector"
 
 
 def test_vector_requires_positive_dim():
@@ -146,4 +146,4 @@ def test_vector_result_processor_parses_text():
 
 
 def test_vector_registered_for_reflection():
-    assert ischema_names["vector"] is Vector
+    assert ischema_names["pdb.vector"] is Vector

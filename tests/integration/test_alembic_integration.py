@@ -794,7 +794,7 @@ def test_alembic_multi_tokenizer_expression_lifecycle(engine):
 
 
 def _mock_items_metadata(**with_options) -> MetaData:
-    """The MetaData twin of mock_items_search_idx (embedding vector_l2_ops)."""
+    """The MetaData twin of mock_items_search_idx (embedding pdb.vector_l2_ops)."""
     metadata = MetaData()
     items = Table(
         "mock_items",

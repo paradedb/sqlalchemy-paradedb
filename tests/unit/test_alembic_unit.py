@@ -507,13 +507,13 @@ def test_render_vector_field_expression():
         Column("embedding", Vector(3)),
     )
     rendered = pdb_alembic._render_paradedb_expression(VectorField(items.c.embedding, metric="cosine"))
-    assert pdb_alembic._strip_relation_qualifiers(rendered, "items", None) == "embedding vector_cosine_ops"
+    assert pdb_alembic._strip_relation_qualifiers(rendered, "items", None) == "embedding pdb.vector_cosine_ops"
 
 
 def test_normalize_paradedb_expression_strips_default_vector_opclass():
-    assert pdb_alembic._normalize_paradedb_expression("embedding vector_l2_ops") == "embedding"
+    assert pdb_alembic._normalize_paradedb_expression("embedding pdb.vector_l2_ops") == "embedding"
     assert pdb_alembic._normalize_paradedb_expression("embedding") == "embedding"
-    assert pdb_alembic._normalize_paradedb_expression("embedding vector_cosine_ops") == "embeddingvector_cosine_ops"
+    assert pdb_alembic._normalize_paradedb_expression("embedding pdb.vector_cosine_ops") == "embeddingvector_cosine_ops"
 
 
 # ---------------------------------------------------------------------------
@@ -526,7 +526,7 @@ def test_create_sql_generation_with_all_vector_options():
     create_op = pdb_alembic.CreateParadeDBIndexOp(
         index_name="items_search_idx",
         table_name="items",
-        expressions=["id", "embedding vector_cosine_ops"],
+        expressions=["id", "embedding pdb.vector_cosine_ops"],
         with_options=VectorIndexOptions(
             training_sample_ratio=0.01,
             target_leaf_size=32,
@@ -538,7 +538,7 @@ def test_create_sql_generation_with_all_vector_options():
     pdb_alembic._create_paradedb_index_impl(ops, create_op)
     assert ops.sql[-1] == (
         'CREATE INDEX "items_search_idx" ON "items" '
-        "USING paradedb (id, embedding vector_cosine_ops) "
+        "USING paradedb (id, embedding pdb.vector_cosine_ops) "
         "WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='id', target_segment_count=8, quantization='[1,4]')"
     )
 
@@ -548,13 +548,13 @@ def test_create_sql_generation_with_single_option():
     create_op = pdb_alembic.CreateParadeDBIndexOp(
         index_name="items_search_idx",
         table_name="items",
-        expressions=["id", "embedding vector_l2_ops"],
+        expressions=["id", "embedding pdb.vector_l2_ops"],
         with_options=VectorIndexOptions(training_sample_ratio=0.5),
     )
     pdb_alembic._create_paradedb_index_impl(ops, create_op)
     assert ops.sql[-1] == (
         'CREATE INDEX "items_search_idx" ON "items" '
-        "USING paradedb (id, embedding vector_l2_ops) WITH (training_sample_ratio=0.5)"
+        "USING paradedb (id, embedding pdb.vector_l2_ops) WITH (training_sample_ratio=0.5)"
     )
 
 
@@ -582,12 +582,12 @@ def test_renderer_emits_with_options_kwarg():
         pdb_alembic.CreateParadeDBIndexOp(
             index_name="items_search_idx",
             table_name="items",
-            expressions=["id", "embedding vector_cosine_ops"],
+            expressions=["id", "embedding pdb.vector_cosine_ops"],
             with_options=VectorIndexOptions(training_sample_ratio=0.01, target_leaf_size=32),
         ),
     )
     assert lines == [
-        "op.create_paradedb_index('items_search_idx', 'items', ['id', 'embedding vector_cosine_ops'], "
+        "op.create_paradedb_index('items_search_idx', 'items', ['id', 'embedding pdb.vector_cosine_ops'], "
         "with_options=VectorIndexOptions(training_sample_ratio=0.01, target_leaf_size=32))"
     ]
     assert "from paradedb.sqlalchemy import VectorIndexOptions" in autogen_ctx.imports
@@ -634,7 +634,7 @@ def test_drop_paradedb_index_reverse_carries_with_options():
         index_name="items_search_idx",
         if_exists=True,
         table_name="items",
-        expressions=["id", "embedding vector_cosine_ops"],
+        expressions=["id", "embedding pdb.vector_cosine_ops"],
         with_options=VectorIndexOptions(training_sample_ratio=0.01),
     )
 
