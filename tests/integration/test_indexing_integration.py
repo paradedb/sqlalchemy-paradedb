@@ -5,10 +5,10 @@ from sqlalchemy import Column, Index, Integer, MetaData, String, Table, Text, se
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import SQLAlchemyError
 
-from paradedb.sqlalchemy import pdb
+from paradedb.sqlalchemy import pdb, search
 from paradedb.sqlalchemy.expr import json_text
 from paradedb.sqlalchemy.indexing import ParadeDBField, VectorField, assert_indexed, describe
-from paradedb.sqlalchemy.vector import PgVector, Vector
+from paradedb.sqlalchemy.vector import PgVector, Vector, cosine_distance
 from paradedb.sqlalchemy import tokenizer
 
 from paradedb.sqlalchemy.errors import FieldNotIndexedError
@@ -259,6 +259,13 @@ def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix):
         conn.execute(items.insert(), [{"id": 1, "description": "vector row", "embedding": value}])
         stored = conn.execute(select(items.c.embedding).where(items.c.id == 1)).scalar_one()
     assert stored == value
+
+    stmt = select(items.c.id).where(search.all(items.c.id)).order_by(cosine_distance(items.c.embedding, value)).limit(1)
+    with engine.connect() as conn:
+        sql = stmt.compile(dialect=conn.dialect, compile_kwargs={"literal_binds": True})
+        plan = conn.exec_driver_sql(f"EXPLAIN (COSTS OFF) {sql}").scalars()
+        assert "TopKScanExecState" in "\n".join(plan)
+        assert conn.execute(stmt).scalar_one() == 1
 
     with pytest.raises(SQLAlchemyError, match="expected 3 dimensions"), engine.begin() as conn:
         conn.execute(items.insert(), [{"id": 2, "description": "bad vector row", "embedding": [1.0, 2.0]}])
