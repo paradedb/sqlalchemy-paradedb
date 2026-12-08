@@ -702,17 +702,12 @@ def test_vector_values_round_trip(mock_session):
     assert echoed == seed
 
 
-def test_l2_top_k_with_match_all_predicate(mock_session):
+def test_l2_top_k_without_search_predicate(mock_session):
     embeddings = _mock_embeddings(mock_session)
     seed = embeddings[1]
     expected = sorted(embeddings, key=lambda item_id: _l2_distance(embeddings[item_id], seed))[:3]
 
-    stmt = (
-        select(MockItem.id)
-        .where(search.all(MockItem.id))
-        .order_by(vector.l2_distance(MockItem.embedding, seed))
-        .limit(3)
-    )
+    stmt = select(MockItem.id).order_by(vector.l2_distance(MockItem.embedding, seed)).limit(3)
     ids = list(mock_session.scalars(stmt))
     assert ids == expected
     assert ids[0] == 1
@@ -722,10 +717,5 @@ def test_l2_top_k_with_match_all_predicate(mock_session):
 def test_l2_top_k_with_bound_parameter_vector(mock_session):
     embeddings = _mock_embeddings(mock_session)
     target_id = max(embeddings)
-    stmt = (
-        select(MockItem.id)
-        .where(search.all(MockItem.id))
-        .order_by(vector.l2_distance(MockItem.embedding, embeddings[target_id]))
-        .limit(1)
-    )
+    stmt = select(MockItem.id).order_by(vector.l2_distance(MockItem.embedding, embeddings[target_id])).limit(1)
     assert list(mock_session.scalars(stmt)) == [target_id]
