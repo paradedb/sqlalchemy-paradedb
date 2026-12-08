@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 from sqlalchemy import Column, Index, Integer, MetaData, String, Table, Text, select, text
 from sqlalchemy.dialects.postgresql import JSONB
@@ -204,8 +206,16 @@ def test_paradedb_index_non_text_expression_with_pdb_alias(engine):
     _drop_table_and_index(engine, table_name, index_name)
 
 
-@pytest.mark.parametrize(("vector_type", "prefix"), [(Vector, "pdb."), (PgVector, "")])
+@pytest.mark.parametrize(
+    ("vector_type", "prefix"),
+    [(Vector, "pdb."), (PgVector, "")],
+    ids=["native_vector", "pgvector"],
+)
 def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix):
+    if os.environ.get("PARADEDB_NATIVE_ONLY") == "1":
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")).first() is None
+
     table_name = "attached_index_items"
     index_name = "attached_index_items_search_idx"
     _drop_table_and_index(engine, table_name, index_name)
