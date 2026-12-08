@@ -1045,3 +1045,9 @@ def test_aggregate_visibility_sql(visibility):
     aggregate = pdb.agg({"value_count": {"field": "id"}}, visibility=visibility)
     assert f'pdb.agg(\'{{"value_count":{{"field":"id"}}}}\', \'{visibility}\')' in _sql(select(aggregate))
     assert "OVER ()" in _sql(select(aggregate.over()))
+
+
+def test_term_set_compiles_like_array_term():
+    assert str(search.term_set(products.c.description, ["running", "shoes"]).compile()) == str(
+        search.term(products.c.description, ["running", "shoes"]).compile()
+    )

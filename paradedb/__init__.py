@@ -32,6 +32,7 @@ from .sqlalchemy.search import (
     regex,
     regex_phrase,
     term,
+    term_set,
 )
 
 __all__ = [
@@ -78,6 +79,7 @@ __all__ = [
     "snippets",
     "sqlalchemy",
     "term",
+    "term_set",
     "tokenizer",
     "with_rows",
 ]

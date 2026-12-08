@@ -193,6 +193,11 @@ def term(
     return field.operate(_TERM, _to_search_value(value))
 
 
+def term_set(field: ColumnElement, values: Sequence[_TextClause]) -> ColumnElement[bool]:
+    """Match any of the supplied exact tokens."""
+    return term(field, values)
+
+
 def phrase(
     field: ColumnElement,
     value: _SearchValue,
