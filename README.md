@@ -47,6 +47,8 @@ The official [SQLAlchemy](https://www.sqlalchemy.org/) integration for ParadeDB.
 | PostgreSQL           | 15+       |
 | ParadeDB / pg_search | 0.28.0+   |
 
+Use `PgVector` to map existing pgvector columns. `Vector` creates a native `pdb.vector` column.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, running tests, linting, and the PR workflow.

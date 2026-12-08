@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from paradedb.sqlalchemy import pdb
 from paradedb.sqlalchemy.expr import json_text
 from paradedb.sqlalchemy.indexing import ParadeDBField, VectorField, assert_indexed, describe
-from paradedb.sqlalchemy.vector import Vector
+from paradedb.sqlalchemy.vector import PgVector, Vector
 from paradedb.sqlalchemy import tokenizer
 
 from paradedb.sqlalchemy.errors import FieldNotIndexedError
@@ -204,7 +204,8 @@ def test_paradedb_index_non_text_expression_with_pdb_alias(engine):
     _drop_table_and_index(engine, table_name, index_name)
 
 
-def test_create_all_with_attached_paradedb_index(engine):
+@pytest.mark.parametrize(("vector_type", "prefix"), [(Vector, "pdb."), (PgVector, "")])
+def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix):
     table_name = "attached_index_items"
     index_name = "attached_index_items_search_idx"
     _drop_table_and_index(engine, table_name, index_name)
@@ -215,7 +216,7 @@ def test_create_all_with_attached_paradedb_index(engine):
         metadata,
         Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
-        Column("embedding", Vector(3)),
+        Column("embedding", vector_type(3)),
     )
     Index(
         index_name,
@@ -250,8 +251,8 @@ def test_create_all_with_attached_paradedb_index(engine):
         ).scalar_one()
 
     assert count == 1
-    assert column_type == "pdb.vector(3)"
-    assert "embedding pdb.vector_cosine_ops" in indexdef
+    assert column_type == f"{prefix}vector(3)"
+    assert f"embedding {prefix}vector_cosine_ops" in indexdef
 
     value = [0.5, -1.25, 3.0]
     with engine.begin() as conn:

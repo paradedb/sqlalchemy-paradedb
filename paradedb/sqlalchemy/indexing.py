@@ -18,7 +18,7 @@ from paradedb.sqlalchemy.tokenizer import Tokenizer
 
 from ._select_introspection import has_limit, has_order_by
 from ._pdb_cast import PDBCast
-from .vector import VECTOR_OPCLASSES
+from .vector import VECTOR_OPCLASSES, PgVector
 from .errors import (
     DuplicateTokenizerAliasError,
     FieldNotIndexedError,
@@ -159,7 +159,10 @@ class VectorField(ParadeDBField):
 
     @property
     def opclass(self) -> str:
-        return VECTOR_OPCLASSES[self.metric]
+        opclass = VECTOR_OPCLASSES[self.metric]
+        if isinstance(getattr(self.expr, "type", None), PgVector):
+            return opclass.removeprefix("pdb.")
+        return opclass
 
 
 @compiles(VectorField, "postgresql")

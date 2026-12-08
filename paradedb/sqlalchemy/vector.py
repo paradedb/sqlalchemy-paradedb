@@ -79,7 +79,17 @@ class Vector(UserDefinedType):
         return process
 
 
+class PgVector(Vector):
+    """An existing pgvector column."""
+
+    cache_ok = True
+
+    def get_col_spec(self, **kw: Any) -> str:
+        return super().get_col_spec(**kw).removeprefix("pdb.")
+
+
 ischema_names["pdb.vector"] = Vector
+ischema_names["vector"] = PgVector
 
 
 def _to_vector_operand(value: Any) -> ClauseElement:
