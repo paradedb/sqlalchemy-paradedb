@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-08
+
+### Added
+
+- Support native `pdb.vector` columns and keep support for existing pgvector columns.
+- Support proximity exclusion with `pdb.prox_not`.
+- Expose synonym expansion diagnostics to inspect tokens and their alternatives.
+
+### Changed
+
+- **Breaking:** Require ParadeDB / pg_search 0.28.0 or newer. The pgvector extension is optional for native vectors.
+
 ## [0.17.0] - 2026-11-21
 
 ### Changed
@@ -141,6 +153,7 @@ All notable changes to this project will be documented in this file. The format 
 - CI workflow for lint, typing, unit, and integration checks.
 - Example scripts for quickstart, facets, autocomplete, MLT, hybrid RRF, and RAG retrieval.
 
+[0.18.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.14.0...v0.15.0
