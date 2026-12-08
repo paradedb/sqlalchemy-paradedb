@@ -67,7 +67,6 @@ def db_url() -> str:
 def engine(db_url: str) -> Iterator[Engine]:
     engine = create_engine(db_url, future=True)
     with engine.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_search"))
         conn.execute(text("DROP INDEX IF EXISTS products_search_idx"))
     Base.metadata.drop_all(engine, checkfirst=True)
@@ -150,7 +149,7 @@ def assert_uses_paradedb_scan(session: Session, stmt, *, index_name: str = "prod
     assert_plan_uses_paradedb_scan(plan, index_name=index_name)
 
 
-MOCK_ITEMS_INDEX_EXPRESSIONS = ["id", "description", "category", "rating", "in_stock", "embedding vector_l2_ops"]
+MOCK_ITEMS_INDEX_EXPRESSIONS = ["id", "description", "category", "rating", "in_stock", "embedding pdb.vector_l2_ops"]
 
 
 def create_mock_items_index(conn, options_sql: str = "") -> None:

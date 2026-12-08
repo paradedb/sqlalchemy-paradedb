@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
-from sqlalchemy import Column, Index, Integer, MetaData, String, Table, Text, select, text
+from sqlalchemy import Column, Index, Integer, MetaData, String, Table, Text, create_engine, select, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import SQLAlchemyError
 
 from paradedb.sqlalchemy import pdb
 from paradedb.sqlalchemy.expr import json_text
 from paradedb.sqlalchemy.indexing import ParadeDBField, VectorField, assert_indexed, describe
-from paradedb.sqlalchemy.vector import Vector
+from paradedb.sqlalchemy.vector import PgVector, Vector, cosine_distance
 from paradedb.sqlalchemy import tokenizer
 
 from paradedb.sqlalchemy.errors import FieldNotIndexedError
@@ -204,7 +206,34 @@ def test_paradedb_index_non_text_expression_with_pdb_alias(engine):
     _drop_table_and_index(engine, table_name, index_name)
 
 
-def test_create_all_with_attached_paradedb_index(engine):
+@pytest.fixture
+def pg_search_only_engine(engine):
+    name = f"native_vector_{uuid4().hex}"
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as admin:
+        admin.exec_driver_sql(f"CREATE DATABASE {name} TEMPLATE template0")
+        isolated = create_engine(engine.url.set(database=name))
+        try:
+            with isolated.begin() as conn:
+                conn.exec_driver_sql("CREATE EXTENSION pg_search")
+                installed = conn.exec_driver_sql("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
+                assert installed.first() is None
+            yield isolated
+        finally:
+            try:
+                isolated.dispose()
+            finally:
+                admin.exec_driver_sql(f"DROP DATABASE {name}")
+
+
+@pytest.mark.parametrize(
+    ("vector_type", "prefix"),
+    [(Vector, "pdb."), (PgVector, "")],
+    ids=["native_vector", "pgvector"],
+)
+def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix, request):
+    if vector_type is Vector:
+        engine = request.getfixturevalue("pg_search_only_engine")
+
     table_name = "attached_index_items"
     index_name = "attached_index_items_search_idx"
     _drop_table_and_index(engine, table_name, index_name)
@@ -215,7 +244,7 @@ def test_create_all_with_attached_paradedb_index(engine):
         metadata,
         Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
-        Column("embedding", Vector(3)),
+        Column("embedding", vector_type(3)),
     )
     Index(
         index_name,
@@ -250,14 +279,21 @@ def test_create_all_with_attached_paradedb_index(engine):
         ).scalar_one()
 
     assert count == 1
-    assert column_type == "vector(3)"
-    assert "embedding vector_cosine_ops" in indexdef
+    assert column_type == f"{prefix}vector(3)"
+    assert f"embedding {prefix}vector_cosine_ops" in indexdef
 
     value = [0.5, -1.25, 3.0]
     with engine.begin() as conn:
         conn.execute(items.insert(), [{"id": 1, "description": "vector row", "embedding": value}])
         stored = conn.execute(select(items.c.embedding).where(items.c.id == 1)).scalar_one()
     assert stored == value
+
+    stmt = select(items.c.id).order_by(cosine_distance(items.c.embedding, value)).limit(1)
+    with engine.connect() as conn:
+        sql = stmt.compile(dialect=conn.dialect, compile_kwargs={"literal_binds": True})
+        plan = conn.exec_driver_sql(f"EXPLAIN (COSTS OFF) {sql}").scalars()
+        assert "TopKScanExecState" in "\n".join(plan)
+        assert conn.execute(stmt).scalar_one() == 1
 
     with pytest.raises(SQLAlchemyError, match="expected 3 dimensions"), engine.begin() as conn:
         conn.execute(items.insert(), [{"id": 2, "description": "bad vector row", "embedding": [1.0, 2.0]}])

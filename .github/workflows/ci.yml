@@ -73,13 +73,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        postgres-version: ["15", "16", "17", "18"]
+        postgres-version: ["15", "16", "17", "18", "19"]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         sqlalchemy-version: ["2.1"]
 
     services:
       paradedb:
-        image: paradedb/paradedb:0.27.0-pg${{ matrix.postgres-version }}
+        image: paradedb/paradedb:0.28.0-pg${{ matrix.postgres-version }}
         ports:
           - 5432:5432
         env:

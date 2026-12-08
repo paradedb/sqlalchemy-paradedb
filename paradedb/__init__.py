@@ -11,7 +11,7 @@ from .sqlalchemy.diagnostics import (
 from .sqlalchemy.facets import with_rows
 from .sqlalchemy.indexing import IndexOptions, ParadeDBField, VectorField, VectorIndexOptions, assert_indexed, describe
 from .sqlalchemy.tokenizer import Tokenizer
-from .sqlalchemy.vector import Vector, cosine_distance, inner_product, l2_distance
+from .sqlalchemy.vector import PgVector, Vector, cosine_distance, inner_product, l2_distance
 from .sqlalchemy import tokenizer
 from .sqlalchemy.pdb import agg, alias, score, snippet, snippet_positions, snippets
 from .sqlalchemy.search import (
@@ -38,6 +38,7 @@ __all__ = [
     "ParadeDBField",
     "ProximityExpr",
     "Tokenizer",
+    "PgVector",
     "Vector",
     "VectorField",
     "VectorIndexOptions",
