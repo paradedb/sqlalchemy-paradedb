@@ -351,9 +351,9 @@ def test_extract_trailing_opclass():
     assert _extract_trailing_opclass("id") is None
 
 
-def test_extract_paradedb_field_list_parses_legacy_bm25_indexdef():
+def test_extract_paradedb_field_list_ignores_legacy_bm25_indexdef():
     indexdef = "CREATE INDEX idx ON public.products USING bm25 (id, description)"
-    assert _extract_paradedb_field_list(indexdef) == ["id", "description"]
+    assert _extract_paradedb_field_list(indexdef) == []
 
 
 def test_extract_field_name_from_json_key_tokenizer_cast():
