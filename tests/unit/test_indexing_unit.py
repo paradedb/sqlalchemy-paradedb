@@ -285,16 +285,15 @@ def test_paradedb_field_non_postgres_compile_raises():
         str(ParadeDBField(products.c.id).compile(dialect=sqlite.dialect()))
 
 
-def test_is_paradedb_index_accepts_paradedb_and_bm25():
-    for am in ("paradedb", "bm25"):
-        idx = Index(
-            f"products_{am}_recognition_idx",
-            ParadeDBField(products.c.id),
-            postgresql_using=am,
-        )
-        assert _is_paradedb_index(idx), am
+def test_is_paradedb_index_accepts_only_paradedb():
+    idx = Index(
+        "products_paradedb_recognition_idx",
+        ParadeDBField(products.c.id),
+        postgresql_using="paradedb",
+    )
+    assert _is_paradedb_index(idx)
 
-    for am in ("gin", "gist", "btree", None):
+    for am in ("bm25", "gin", "gist", "btree", None):
         other = Index(f"products_{am or 'default'}_idx", products.c.description, postgresql_using=am)
         assert not _is_paradedb_index(other), am
 
