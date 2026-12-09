@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-08
+
+### Removed
+
+- **Breaking:** Drop support for indexes using the legacy `bm25` access method. SQLAlchemy index recognition and Alembic autogenerate now recognize only the `paradedb` access method.
+
 ## [0.18.0] - 2026-12-08
 
 ### Added
@@ -156,6 +162,7 @@ All notable changes to this project will be documented in this file. The format 
 - CI workflow for lint, typing, unit, and integration checks.
 - Example scripts for quickstart, facets, autocomplete, MLT, hybrid RRF, and RAG retrieval.
 
+[0.19.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.15.0...v0.16.0
