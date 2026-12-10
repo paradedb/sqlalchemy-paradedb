@@ -31,7 +31,7 @@ class Product(Base):
 
 
 class MockItem(Base):
-    """Maps to mock_items created by paradedb.create_paradedb_test_table."""
+    """Maps to mock_items created by pdb.create_paradedb_test_table."""
 
     __tablename__ = "mock_items"
 
@@ -169,9 +169,7 @@ def paradedb_ready(engine: Engine) -> None:
     with engine.begin() as conn:
         conn.execute(text("DROP INDEX IF EXISTS mock_items_search_idx"))
         conn.execute(text("DROP TABLE IF EXISTS mock_items"))
-        conn.execute(
-            text("CALL paradedb.create_paradedb_test_table(schema_name => 'public', table_name => 'mock_items')")
-        )
+        conn.execute(text("CALL pdb.create_paradedb_test_table(schema_name => 'public', table_name => 'mock_items')"))
         create_mock_items_index(conn)
 
 
