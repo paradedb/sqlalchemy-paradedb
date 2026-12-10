@@ -1,7 +1,7 @@
 """Comprehensive integration tests for all ParadeDB search operators.
 
 Mirrors the coverage of django-paradedb's test_paradedb_queries.py,
-using the mock_items dataset from paradedb.create_paradedb_test_table.
+using the mock_items dataset from pdb.create_paradedb_test_table.
 """
 
 from __future__ import annotations
