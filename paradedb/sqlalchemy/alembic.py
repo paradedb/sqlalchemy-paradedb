@@ -357,17 +357,13 @@ def _normalize_paradedb_expression(expr: str) -> str:
     # pdb.vector_l2_ops is the default opclass, so Postgres omits it from indexdef.
     normalized = _DEFAULT_VECTOR_OPCLASS_RE.sub("", expr)
     normalized = re.sub(r"\s+pdb\.(vector_(?:cosine|ip)_ops)\s*$", r" \1", normalized)
-    normalized = "".join(normalized.split())
-    normalized = normalized.replace('"', "")
-    normalized = normalized.replace("::text", "")
-    normalized = _strip_non_pdb_qualifiers(normalized)
-    # PostgreSQL removes parentheses around a column before a tokenizer cast.
-    # Keep quoted tokenizer options intact when normalizing that syntax.
+    # Normalize only SQL syntax. Whitespace, quotes and casts can be part of a regex.
     parts = re.split(r"('(?:''|[^'])*')", normalized)
-    return "".join(
-        re.sub(r"\(([a-zA-Z_][a-zA-Z_0-9]*)\)(?=::pdb\.)", r"\1", part) if i % 2 == 0 else part
-        for i, part in enumerate(parts)
-    )
+    for i in range(0, len(parts), 2):
+        part = "".join(parts[i].split()).replace('"', "").replace("::text", "")
+        part = _strip_non_pdb_qualifiers(part)
+        parts[i] = re.sub(r"\(([a-zA-Z_][a-zA-Z_0-9]*)\)(?=::pdb\.)", r"\1", part)
+    return "".join(parts)
 
 
 def _strip_non_pdb_qualifiers(expr: str) -> str:

@@ -392,6 +392,12 @@ def test_suppress_standard_paradedb_ops_noop_when_no_paradedb_indexes():
     assert len(upgrade_ops.ops) == 1
 
 
+@pytest.mark.parametrize("pattern", ["a b", 'a"b', "a::textb"])
+def test_normalize_preserves_regex_literals(pattern):
+    expression = f"(description)::pdb.regex_pattern('{pattern}')"
+    assert pdb_alembic._normalize_paradedb_expression(expression) == f"description::pdb.regex_pattern('{pattern}')"
+
+
 def test_normalize_paradedb_expression_keeps_dotted_literal_content():
     expr = "(description)::pdb.regex_pattern('run.*')"
     normalized = pdb_alembic._normalize_paradedb_expression(expr)
