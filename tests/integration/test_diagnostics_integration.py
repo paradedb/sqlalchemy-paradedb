@@ -9,7 +9,9 @@ from sqlalchemy.engine import Engine
 from paradedb.sqlalchemy.diagnostics import (
     paradedb_index_segments,
     paradedb_indexes,
+    paradedb_vector_config,
     paradedb_vector_estimator_info,
+    paradedb_vector_info,
     paradedb_verify_all_indexes,
     paradedb_verify_index,
 )
@@ -100,7 +102,8 @@ def test_paradedb_verify_all_indexes_has_expected_keys(engine: Engine) -> None:
 
 def test_paradedb_verify_all_indexes_filtered_by_index_pattern(engine: Engine) -> None:
     rows = paradedb_verify_all_indexes(engine, index_pattern=_INDEX_NAME)
-    assert len(rows) > 0
+    assert rows
+    assert all(r["indexname"] == _INDEX_NAME for r in rows)
     assert all(r["passed"] for r in rows), f"Unexpected failures: {rows}"
 
 
@@ -121,7 +124,7 @@ def test_paradedb_verify_all_indexes_with_sample_rate(engine: Engine) -> None:
     assert isinstance(rows, list)
 
 
-def test_vector_estimator_uses_supplied_query(engine: Engine):
+def test_quantized_vector_diagnostics(engine: Engine):
     with engine.begin() as conn:
         conn.execute(
             text("""
@@ -134,6 +137,12 @@ def test_vector_estimator_uses_supplied_query(engine: Engine):
         """)
         )
     try:
+        (config,) = paradedb_vector_config(engine, "estimator_idx", "embedding")
+        segments = paradedb_vector_info(engine, "estimator_idx", "embedding")
+        assert config["quantized"]
+        assert segments
+        assert all(row["vector_field"] == "embedding" and row["quantized"] == config["quantized"] for row in segments)
+
         rows = paradedb_vector_estimator_info(engine, "estimator_idx", "embedding", [[1.0] * 64])
         assert rows[0]["query_source"] == "provided"
         assert rows[0]["query_count"] == 1
