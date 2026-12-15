@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from paradedb.sqlalchemy import pdb
 from paradedb.sqlalchemy.expr import json_text
 from paradedb.sqlalchemy.indexing import ParadeDBField, VectorField, assert_indexed, describe
-from paradedb.sqlalchemy.vector import PgVector, Vector, cosine_distance
+from paradedb.sqlalchemy.vector import PgVector, Vector, cosine_distance, inner_product, l2_distance
 from paradedb.sqlalchemy import tokenizer
 
 from paradedb.sqlalchemy.errors import FieldNotIndexedError
@@ -224,13 +224,12 @@ def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix, re
     items = Table(
         table_name,
         metadata,
-        Column("id", Integer, primary_key=True),
+        Column("id", Integer, nullable=False),
         Column("description", Text, nullable=False),
         Column("embedding", vector_type(3)),
     )
     Index(
         index_name,
-        ParadeDBField(items.c.id),
         ParadeDBField(items.c.description),
         VectorField(items.c.embedding, metric="cosine"),
         postgresql_using="paradedb",
@@ -276,6 +275,17 @@ def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix, re
         plan = conn.exec_driver_sql(f"EXPLAIN (COSTS OFF) {sql}").scalars()
         assert "TopKScanExecState" in "\n".join(plan)
         assert conn.execute(stmt).scalar_one() == 1
+
+    with engine.begin() as conn:
+        conn.execute(items.insert(), {"id": 2, "description": "missing", "embedding": None})
+        distances = select(
+            cosine_distance(items.c.embedding, value),
+            l2_distance(items.c.embedding, value),
+            inner_product(items.c.embedding, value),
+        ).order_by(items.c.id)
+        projected, missing = conn.execute(distances).all()
+        assert tuple(projected) == pytest.approx((0.0, 0.0, -10.8125), abs=1e-6)
+        assert tuple(missing) == (None, None, None)
 
     with pytest.raises(SQLAlchemyError, match="expected 3 dimensions"), engine.begin() as conn:
         conn.execute(items.insert(), [{"id": 2, "description": "bad vector row", "embedding": [1.0, 2.0]}])
