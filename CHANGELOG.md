@@ -4,10 +4,17 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-15
+
 ### Changed
 
 - **Breaking:** Require ParadeDB / pg_search 0.28.1 or newer.
 - `paradedb_vector_info`, `paradedb_vector_config` and `paradedb_vector_estimator_info` call the `pdb` functions in place of the `paradedb` ones, which ParadeDB has deprecated.
+
+### Fixed
+
+- Return scalar distances when selecting vector expressions.
+- Preserve tokenizer literals and significant identifier quotes when Alembic compares index definitions.
 
 ## [0.19.0] - 2026-12-08
 
@@ -167,6 +174,7 @@ All notable changes to this project will be documented in this file. The format 
 - CI workflow for lint, typing, unit, and integration checks.
 - Example scripts for quickstart, facets, autocomplete, MLT, hybrid RRF, and RAG retrieval.
 
+[0.20.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.16.0...v0.17.0
