@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import literal
+from sqlalchemy import Double, literal
 from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.sql import operators
 from sqlalchemy.sql.elements import ClauseElement, ColumnElement
@@ -17,9 +17,9 @@ VECTOR_OPCLASSES: dict[str, str] = {
     "ip": "pdb.vector_ip_ops",
 }
 
-_L2_DISTANCE: Any = operators.custom_op("<->", precedence=5)
-_COSINE_DISTANCE: Any = operators.custom_op("<=>", precedence=5)
-_INNER_PRODUCT: Any = operators.custom_op("<#>", precedence=5)
+_L2_DISTANCE: Any = operators.custom_op("<->", precedence=5, return_type=Double())
+_COSINE_DISTANCE: Any = operators.custom_op("<=>", precedence=5, return_type=Double())
+_INNER_PRODUCT: Any = operators.custom_op("<#>", precedence=5, return_type=Double())
 
 
 def _serialize_vector(value: Any) -> str:
@@ -109,5 +109,5 @@ def cosine_distance(field: ColumnElement, value: Any) -> ColumnElement:
 
 
 def inner_product(field: ColumnElement, value: Any) -> ColumnElement:
-    """``field <#> value``. Pair with an index opclass of ``pdb.vector_ip_ops`` (metric ``"ip"``)."""
+    """Negative inner product (``<#>``). Sort ascending for the largest inner products first."""
     return field.operate(_INNER_PRODUCT, _to_vector_operand(value))
