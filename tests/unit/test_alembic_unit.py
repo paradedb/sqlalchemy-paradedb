@@ -488,6 +488,11 @@ def test_renderer_omits_where_when_none():
     assert "where=" not in lines[0]
 
 
+def test_normalization_preserves_significant_identifier_quotes():
+    assert pdb_alembic._normalize_where('"Status" = 1') != pdb_alembic._normalize_where("status = 1")
+    assert pdb_alembic._normalize_paradedb_expression('("a b")::pdb.simple') == '"a b"::pdb.simple'
+
+
 def test_normalize_where_clause():
     assert pdb_alembic._normalize_where(None) is None
     assert pdb_alembic._normalize_where("rating > 3") == "rating > 3"
