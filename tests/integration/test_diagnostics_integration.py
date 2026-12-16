@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from paradedb.sqlalchemy.diagnostics import (
     paradedb_index_segments,
     paradedb_indexes,
+    paradedb_vector_config,
+    paradedb_vector_estimator_info,
+    paradedb_vector_info,
     paradedb_verify_all_indexes,
     paradedb_verify_index,
 )
@@ -22,31 +26,15 @@ _INDEX_NAME = "products_search_idx"
 # ---------------------------------------------------------------------------
 
 
-def test_paradedb_indexes_returns_list(engine: Engine) -> None:
-    rows = paradedb_indexes(engine)
-    assert isinstance(rows, list)
-
-
 def test_paradedb_indexes_includes_products_index(engine: Engine) -> None:
     rows = paradedb_indexes(engine)
     names = [row["indexname"] for row in rows]
     assert _INDEX_NAME in names, f"Expected {_INDEX_NAME!r} in {names}"
 
 
-def test_paradedb_indexes_rows_are_dicts(engine: Engine) -> None:
-    rows = paradedb_indexes(engine)
-    assert rows, "Expected at least one ParadeDB index"
-    assert isinstance(rows[0], dict)
-
-
 # ---------------------------------------------------------------------------
 # paradedb_index_segments
 # ---------------------------------------------------------------------------
-
-
-def test_paradedb_index_segments_returns_list(engine: Engine) -> None:
-    rows = paradedb_index_segments(engine, _INDEX_NAME)
-    assert isinstance(rows, list)
 
 
 def test_paradedb_index_segments_has_expected_keys(engine: Engine) -> None:
@@ -65,11 +53,6 @@ def test_paradedb_index_segments_invalid_index_raises(engine: Engine) -> None:
 # ---------------------------------------------------------------------------
 # paradedb_verify_index
 # ---------------------------------------------------------------------------
-
-
-def test_paradedb_verify_index_returns_list(engine: Engine) -> None:
-    rows = paradedb_verify_index(engine, _INDEX_NAME)
-    assert isinstance(rows, list)
 
 
 def test_paradedb_verify_index_has_expected_keys(engine: Engine) -> None:
@@ -109,11 +92,6 @@ def test_paradedb_verify_index_invalid_index_raises(engine: Engine) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_paradedb_verify_all_indexes_returns_list(engine: Engine) -> None:
-    rows = paradedb_verify_all_indexes(engine)
-    assert isinstance(rows, list)
-
-
 def test_paradedb_verify_all_indexes_has_expected_keys(engine: Engine) -> None:
     rows = paradedb_verify_all_indexes(engine)
     assert len(rows) > 0, "Expected at least one result"
@@ -124,7 +102,8 @@ def test_paradedb_verify_all_indexes_has_expected_keys(engine: Engine) -> None:
 
 def test_paradedb_verify_all_indexes_filtered_by_index_pattern(engine: Engine) -> None:
     rows = paradedb_verify_all_indexes(engine, index_pattern=_INDEX_NAME)
-    assert len(rows) > 0
+    assert rows
+    assert all(r["indexname"] == _INDEX_NAME for r in rows)
     assert all(r["passed"] for r in rows), f"Unexpected failures: {rows}"
 
 
@@ -143,3 +122,31 @@ def test_paradedb_verify_all_indexes_with_schema_pattern(engine: Engine) -> None
 def test_paradedb_verify_all_indexes_with_sample_rate(engine: Engine) -> None:
     rows = paradedb_verify_all_indexes(engine, sample_rate=0.5)
     assert isinstance(rows, list)
+
+
+def test_quantized_vector_diagnostics(engine: Engine):
+    with engine.begin() as conn:
+        conn.execute(
+            text("""
+            CREATE TABLE estimator_items (id integer PRIMARY KEY, embedding pdb.vector(64));
+            INSERT INTO estimator_items
+            SELECT i, (SELECT json_agg(sin(i * n))::text FROM generate_series(1,64) AS n)::pdb.vector
+            FROM generate_series(1,1500) AS i;
+            CREATE INDEX estimator_idx ON estimator_items USING paradedb (id, embedding pdb.vector_l2_ops)
+            WITH (quantization='[1]');
+        """)
+        )
+    try:
+        (config,) = paradedb_vector_config(engine, "estimator_idx", "embedding")
+        segments = paradedb_vector_info(engine, "estimator_idx", "embedding")
+        assert config["quantized"]
+        assert segments
+        assert all(row["vector_field"] == "embedding" and row["quantized"] == config["quantized"] for row in segments)
+
+        rows = paradedb_vector_estimator_info(engine, "estimator_idx", "embedding", [[1.0] * 64])
+        assert rows[0]["query_source"] == "provided"
+        assert rows[0]["query_count"] == 1
+        assert rows[0]["sample_rows"] > 0
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("DROP TABLE estimator_items"))

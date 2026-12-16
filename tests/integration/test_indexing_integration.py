@@ -25,20 +25,28 @@ def _drop_table_and_index(engine, table_name: str, index_name: str) -> None:
         conn.execute(text(f"DROP TABLE IF EXISTS {table_name}"))
 
 
-def test_paradedb_index_create(engine):
+@pytest.fixture
+def product_table(engine):
+    metadata = MetaData()
+
+    def create(name, *columns):
+        table = Table(name, metadata, Column("id", Integer, primary_key=True), *columns)
+        table.drop(engine, checkfirst=True)
+        table.create(engine)
+        return table
+
+    yield create
+    metadata.drop_all(engine)
+
+
+def test_paradedb_index_create(engine, product_table):
     table_name = "indexing_products"
     index_name = "indexing_products_search_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
         Column("category", String(120), nullable=False),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -66,23 +74,15 @@ def test_paradedb_index_create(engine):
     assert "description" in row.indexdef
     assert "category" in row.indexdef
 
-    _drop_table_and_index(engine, table_name, index_name)
 
-
-def test_paradedb_index_with_tokenizers(engine):
+def test_paradedb_index_with_tokenizers(engine, product_table):
     table_name = "indexing_products_tokenized"
     index_name = "indexing_products_tokenized_search_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
         Column("category", String(120), nullable=False),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -110,22 +110,14 @@ def test_paradedb_index_with_tokenizers(engine):
     assert "lowercase=true" in row.indexdef
     assert "pdb.literal_normalized" in row.indexdef
 
-    _drop_table_and_index(engine, table_name, index_name)
 
-
-def test_paradedb_index_json_keys_when_supported(engine):
+def test_paradedb_index_json_keys_when_supported(engine, product_table):
     table_name = "indexing_products_json"
     index_name = "indexing_products_json_search_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("metadata", JSONB, nullable=False),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -160,23 +152,15 @@ def test_paradedb_index_json_keys_when_supported(engine):
     assert "'location'" in row.indexdef
     assert row.indexdef.count("pdb.literal(") >= 2
 
-    _drop_table_and_index(engine, table_name, index_name)
 
-
-def test_paradedb_index_non_text_expression_with_pdb_alias(engine):
+def test_paradedb_index_non_text_expression_with_pdb_alias(engine, product_table):
     table_name = "indexing_products_expr_alias"
     index_name = "indexing_products_expr_alias_search_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
         Column("rating", Integer, nullable=False),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -202,8 +186,6 @@ def test_paradedb_index_non_text_expression_with_pdb_alias(engine):
 
     assert "pdb.alias" in row.indexdef
     assert "rating_plus_one" in row.indexdef
-
-    _drop_table_and_index(engine, table_name, index_name)
 
 
 @pytest.fixture
@@ -301,19 +283,13 @@ def test_create_all_with_attached_paradedb_index(engine, vector_type, prefix, re
     _drop_table_and_index(engine, table_name, index_name)
 
 
-def test_duplicate_tokenizer_alias_is_rejected(engine):
+def test_duplicate_tokenizer_alias_is_rejected(engine, product_table):
     table_name = "invalid_alias_products"
     index_name = "invalid_alias_products_search_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -329,24 +305,16 @@ def test_duplicate_tokenizer_alias_is_rejected(engine):
     with pytest.raises(ValueError, match="Duplicate tokenizer alias"):
         idx.create(engine)
 
-    _drop_table_and_index(engine, table_name, index_name)
 
-
-def test_describe_returns_fields_and_aliases(engine):
+def test_describe_returns_fields_and_aliases(engine, product_table):
     table_name = "describe_products"
     index_name = "describe_products_search_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
         Column("category", String(120), nullable=False),
         Column("embedding", Vector(3)),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -363,24 +331,16 @@ def test_describe_returns_fields_and_aliases(engine):
     assert meta.fields == ("id", "description", "category", "embedding")
     assert meta.aliases == {"category_exact": "category"}
 
-    _drop_table_and_index(engine, table_name, index_name)
 
-
-def test_describe_includes_tokenizers(engine):
+def test_describe_includes_tokenizers(engine, product_table):
     """describe() populates IndexMeta.tokenizers from the index definition."""
     table_name = "describe_tokenizers_products"
     index_name = "describe_tokenizers_search_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
         Column("category", String(120), nullable=False),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -398,24 +358,16 @@ def test_describe_includes_tokenizers(engine):
     assert "literal" in meta.tokenizers.get("category", ())
     assert "id" not in meta.tokenizers  # plain columns do not have a tokenizer
 
-    _drop_table_and_index(engine, table_name, index_name)
 
-
-def test_describe_and_assert_indexed_for_json_expression_tokenizer(engine):
+def test_describe_and_assert_indexed_for_json_expression_tokenizer(engine, product_table):
     """JSON expression ParadeDB fields map back to the base column for introspection checks."""
     table_name = "describe_json_expr_products"
     index_name = "describe_json_expr_search_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("metadata", JSONB, nullable=False),
         Column("extra", Text, nullable=False),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -438,8 +390,6 @@ def test_describe_and_assert_indexed_for_json_expression_tokenizer(engine):
     assert_indexed(engine, products.c.metadata, tokenizer="literal")
     with pytest.raises(FieldNotIndexedError, match="'extra'"):
         assert_indexed(engine, products.c.extra)
-
-    _drop_table_and_index(engine, table_name, index_name)
 
 
 def test_assert_indexed_passes_and_raises(engine):
@@ -527,21 +477,15 @@ def test_describe_and_assert_indexed_with_explicit_schema(engine):
         conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema_name}" CASCADE'))
 
 
-def test_paradedb_partial_index_generates_where_clause(engine):
+def test_paradedb_partial_index_generates_where_clause(engine, product_table):
     """A ParadeDB index with postgresql_where= includes a WHERE clause in the DDL."""
     table_name = "partial_products"
     index_name = "partial_products_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
         Column("rating", Integer, nullable=False),
     )
-    metadata.create_all(engine)
 
     idx = Index(
         index_name,
@@ -561,12 +505,11 @@ def test_paradedb_partial_index_generates_where_clause(engine):
     assert "WHERE" in row.indexdef, f"Expected WHERE in indexdef: {row.indexdef}"
     assert "rating" in row.indexdef
 
-    _drop_table_and_index(engine, table_name, index_name)
     with engine.begin() as conn:
         conn.execute(text(f"DROP TABLE IF EXISTS {table_name}"))
 
 
-def test_paradedb_partial_index_filters_search_results(engine):
+def test_paradedb_partial_index_filters_search_results(engine, product_table):
     """Apply the partial-index predicate explicitly when filtering search results."""
     from sqlalchemy import select
     from sqlalchemy.orm import Session
@@ -575,17 +518,11 @@ def test_paradedb_partial_index_filters_search_results(engine):
 
     table_name = "partial_search_products"
     index_name = "partial_search_products_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
         Column("rating", Integer, nullable=False),
     )
-    metadata.create_all(engine)
 
     # Only index rows where rating > 3
     idx = Index(
@@ -614,25 +551,18 @@ def test_paradedb_partial_index_filters_search_results(engine):
     assert 1 in ids, f"Expected id=1 in results: {ids}"
     assert 2 not in ids, f"Expected id=2 excluded from partial index results: {ids}"
 
-    _drop_table_and_index(engine, table_name, index_name)
     with engine.begin() as conn:
         conn.execute(text(f"DROP TABLE IF EXISTS {table_name}"))
 
 
-def test_paradedb_index_create_concurrently(engine):
+def test_paradedb_index_create_concurrently(engine, product_table):
     """ParadeDB index can be created with postgresql_concurrently=True."""
     table_name = "concurrent_products"
     index_name = "concurrent_products_idx"
-    _drop_table_and_index(engine, table_name, index_name)
-
-    metadata = MetaData()
-    products = Table(
+    products = product_table(
         table_name,
-        metadata,
-        Column("id", Integer, primary_key=True),
         Column("description", Text, nullable=False),
     )
-    metadata.create_all(engine)
 
     with engine.begin() as conn:
         conn.execute(products.insert(), [{"id": 1, "description": "test item"}])
@@ -655,6 +585,5 @@ def test_paradedb_index_create_concurrently(engine):
 
     assert count == 1, "Expected concurrent ParadeDB index to be created"
 
-    _drop_table_and_index(engine, table_name, index_name)
     with engine.begin() as conn:
         conn.execute(text(f"DROP TABLE IF EXISTS {table_name}"))

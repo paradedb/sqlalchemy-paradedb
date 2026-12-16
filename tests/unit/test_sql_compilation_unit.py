@@ -523,7 +523,7 @@ def test_pdb_helpers_compile():
 
     assert (
         sql
-        == """SELECT products.description::pdb.alias('description_simple') AS description_simple, pdb.score(products.id) AS score, pdb.snippet(products.description, '<mark>', '</mark>', 100) AS snippet, pdb.snippets(products.description, start_tag => '[', end_tag => ']', max_num_chars => 15, "limit" => 1, "offset" => 0, sort_by => 'position') AS snippets, pdb.snippet_positions(products.description) AS positions
+        == """SELECT products.description::pdb.alias('description_simple') AS description_simple, pdb.score(products.id) AS score, pdb.snippet(products.description, start_tag => '<mark>', end_tag => '</mark>', max_num_chars => 100) AS snippet, pdb.snippets(products.description, start_tag => '[', end_tag => ']', max_num_chars => 15, "limit" => 1, "offset" => 0, sort_by => 'position') AS snippets, pdb.snippet_positions(products.description) AS positions
 FROM products"""
     )
 

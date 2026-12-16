@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 from sqlalchemy.schema import CreateIndex
 from paradedb import IndexOptions
 from paradedb.sqlalchemy.alembic import _to_vector_index_options
@@ -154,7 +156,8 @@ _AG_TABLE = "autogen_test"
 _AG_IDX = "autogen_test_search_idx"
 
 
-def _setup_autogen_table(engine, *, with_index: bool = False):
+@contextmanager
+def _autogen_table(engine, *, with_index: bool = False):
     """Create a clean autogen_test table (and optionally a ParadeDB index) in the DB."""
     with engine.begin() as conn:
         conn.execute(text(f'DROP INDEX IF EXISTS "{_AG_IDX}"'))
@@ -162,12 +165,11 @@ def _setup_autogen_table(engine, *, with_index: bool = False):
         conn.execute(text(f'CREATE TABLE "{_AG_TABLE}" (id int primary key, description text not null)'))
         if with_index:
             conn.execute(text(f'CREATE INDEX "{_AG_IDX}" ON "{_AG_TABLE}" USING paradedb (id, description)'))
-
-
-def _teardown_autogen_table(engine):
-    with engine.begin() as conn:
-        conn.execute(text(f'DROP INDEX IF EXISTS "{_AG_IDX}"'))
-        conn.execute(text(f'DROP TABLE IF EXISTS "{_AG_TABLE}" CASCADE'))
+    try:
+        yield
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text(f'DROP TABLE IF EXISTS "{_AG_TABLE}" CASCADE'))
 
 
 def _metadata_with_paradedb_index() -> MetaData:
@@ -194,8 +196,7 @@ def _metadata_without_paradedb_index() -> MetaData:
 
 def test_autogenerate_detects_missing_index(engine):
     """MetaData has ParadeDB index but DB does not → CreateParadeDBIndexOp emitted."""
-    _setup_autogen_table(engine, with_index=False)
-    try:
+    with _autogen_table(engine):
         upgrade_ops = _run_comparator(engine, _metadata_with_paradedb_index())
 
         create_ops = [op for op in upgrade_ops.ops if isinstance(op, pdb_alembic.CreateParadeDBIndexOp)]
@@ -205,26 +206,20 @@ def test_autogenerate_detects_missing_index(engine):
         assert op.table_name == _AG_TABLE
         assert "id" in op.expressions
         assert "description" in op.expressions
-    finally:
-        _teardown_autogen_table(engine)
 
 
 def test_autogenerate_detects_extra_index(engine):
     """DB has ParadeDB index but MetaData does not → DropParadeDBIndexOp emitted."""
-    _setup_autogen_table(engine, with_index=True)
-    try:
+    with _autogen_table(engine, with_index=True):
         upgrade_ops = _run_comparator(engine, _metadata_without_paradedb_index())
 
         drop_ops = [op for op in upgrade_ops.ops if isinstance(op, pdb_alembic.DropParadeDBIndexOp)]
         assert any(op.index_name == _AG_IDX for op in drop_ops)
-    finally:
-        _teardown_autogen_table(engine)
 
 
 def test_autogenerate_no_op_when_indexes_match(engine):
     """DB and MetaData have identical ParadeDB index → no create/drop ops for that index."""
-    _setup_autogen_table(engine, with_index=True)
-    try:
+    with _autogen_table(engine, with_index=True):
         upgrade_ops = _run_comparator(engine, _metadata_with_paradedb_index())
 
         # Filter to only ops for our specific test index; the shared engine fixture's
@@ -239,14 +234,11 @@ def test_autogenerate_no_op_when_indexes_match(engine):
         ]
         assert not create_ops
         assert not drop_ops
-    finally:
-        _teardown_autogen_table(engine)
 
 
 def test_autogenerate_detects_changed_fields(engine):
     """ParadeDB index in DB has different fields vs MetaData → Drop + Create emitted."""
-    _setup_autogen_table(engine, with_index=False)
-    try:
+    with _autogen_table(engine):
         # DB index only covers 'id'
         with engine.begin() as conn:
             conn.execute(text(f'CREATE INDEX "{_AG_IDX}" ON "{_AG_TABLE}" USING paradedb (id)'))
@@ -258,8 +250,6 @@ def test_autogenerate_detects_changed_fields(engine):
         create_ops = [op for op in upgrade_ops.ops if isinstance(op, pdb_alembic.CreateParadeDBIndexOp)]
         assert any(op.index_name == _AG_IDX for op in drop_ops), "Expected DropParadeDBIndexOp"
         assert any(op.index_name == _AG_IDX for op in create_ops), "Expected CreateParadeDBIndexOp"
-    finally:
-        _teardown_autogen_table(engine)
 
 
 def _metadata_with_tokenized_paradedb_index() -> MetaData:
@@ -279,8 +269,7 @@ def _metadata_with_tokenized_paradedb_index() -> MetaData:
 
 
 def test_autogenerate_detects_changed_tokenizer_expression(engine):
-    _setup_autogen_table(engine, with_index=False)
-    try:
+    with _autogen_table(engine):
         with engine.begin() as conn:
             conn.execute(text(f'CREATE INDEX "{_AG_IDX}" ON "{_AG_TABLE}" USING paradedb (id, description)'))
 
@@ -292,8 +281,6 @@ def test_autogenerate_detects_changed_tokenizer_expression(engine):
         create = next(op for op in create_ops if op.index_name == _AG_IDX)
         assert any("pdb.simple" in expr for expr in create.expressions)
         assert any("alias=description_simple" in expr for expr in create.expressions)
-    finally:
-        _teardown_autogen_table(engine)
 
 
 _AG_SCHEMA = "autogen_schema"
@@ -443,8 +430,7 @@ def test_alembic_create_partial_index_with_where_clause(engine):
 
 
 def test_autogenerate_detects_missing_partial_index(engine):
-    _setup_autogen_table(engine, with_index=False)
-    try:
+    with _autogen_table(engine):
         m = MetaData()
         t = Table(_AG_TABLE, m, Column("id", Integer, primary_key=True), Column("description", Text))
         from sqlalchemy.schema import Index
@@ -464,8 +450,6 @@ def test_autogenerate_detects_missing_partial_index(engine):
         assert op.index_name == _AG_IDX
         assert op.where is not None
         assert "2" in op.where
-    finally:
-        _teardown_autogen_table(engine)
 
 
 # ---------------------------------------------------------------------------
@@ -474,8 +458,7 @@ def test_autogenerate_detects_missing_partial_index(engine):
 
 
 def test_autogenerate_detects_changed_partial_predicate(engine):
-    _setup_autogen_table(engine, with_index=False)
-    try:
+    with _autogen_table(engine):
         # Create index with WHERE (id > 2) in DB
         with engine.begin() as conn:
             conn.execute(
@@ -507,8 +490,6 @@ def test_autogenerate_detects_changed_partial_predicate(engine):
         assert len(drop_ops) == 1, "Expected DropParadeDBIndexOp for predicate change"
         assert len(create_ops) == 1, "Expected CreateParadeDBIndexOp for predicate change"
         assert "5" in create_ops[0].where
-    finally:
-        _teardown_autogen_table(engine)
 
 
 # ---------------------------------------------------------------------------
@@ -517,8 +498,7 @@ def test_autogenerate_detects_changed_partial_predicate(engine):
 
 
 def test_autogenerate_no_op_when_partial_indexes_match(engine):
-    _setup_autogen_table(engine, with_index=False)
-    try:
+    with _autogen_table(engine):
         with engine.begin() as conn:
             conn.execute(
                 text(f'CREATE INDEX "{_AG_IDX}" ON "{_AG_TABLE}" USING paradedb (id, description) WHERE (id > 2)')
@@ -539,8 +519,6 @@ def test_autogenerate_no_op_when_partial_indexes_match(engine):
         upgrade_ops = _run_comparator(engine, m)
         our_ops = [op for op in upgrade_ops.ops if getattr(op, "index_name", None) == _AG_IDX]
         assert not our_ops, f"Expected no ops for matching partial index, got: {our_ops}"
-    finally:
-        _teardown_autogen_table(engine)
 
 
 # ---------------------------------------------------------------------------
@@ -549,8 +527,7 @@ def test_autogenerate_no_op_when_partial_indexes_match(engine):
 
 
 def test_autogenerate_detects_changed_partial_string_literal_case(engine):
-    _setup_autogen_table(engine, with_index=False)
-    try:
+    with _autogen_table(engine):
         with engine.begin() as conn:
             conn.execute(
                 text(
@@ -583,8 +560,6 @@ def test_autogenerate_detects_changed_partial_string_literal_case(engine):
         ]
         assert len(drop_ops) == 1, "Expected DropParadeDBIndexOp for string-literal case change"
         assert len(create_ops) == 1, "Expected CreateParadeDBIndexOp for string-literal case change"
-    finally:
-        _teardown_autogen_table(engine)
 
 
 # ---------------------------------------------------------------------------
@@ -593,8 +568,7 @@ def test_autogenerate_detects_changed_partial_string_literal_case(engine):
 
 
 def test_autogenerate_round_trip_converges(engine):
-    _setup_autogen_table(engine, with_index=False)
-    try:
+    with _autogen_table(engine):
         with engine.begin() as conn:
             conn.execute(text(f'CREATE INDEX "{_AG_IDX}" ON "{_AG_TABLE}" USING paradedb (id)'))
 
@@ -621,8 +595,6 @@ def test_autogenerate_round_trip_converges(engine):
             or (isinstance(op, pdb_alembic.DropParadeDBIndexOp) and op.index_name == _AG_IDX)
         ]
         assert not remaining_ops, f"Expected zero ops after applying drift-recovery ops, got: {remaining_ops}"
-    finally:
-        _teardown_autogen_table(engine)
 
 
 # ---------------------------------------------------------------------------

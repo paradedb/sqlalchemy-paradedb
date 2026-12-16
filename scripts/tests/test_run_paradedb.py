@@ -122,10 +122,6 @@ class DatabaseStartupTests(unittest.TestCase):
         self.assertEqual(sum(call[0] == "exec" for call in calls), 4)
         self.assertEqual([call for call in calls if call[0] == "sleep"], [["sleep", "0.1"]] * 3)
 
-    @unittest.skipIf(
-        "set -euo pipefail\n\nPARADEDB_VERSION" in SCRIPT.read_text(),
-        "Drizzle invokes the script directly",
-    )
     def test_sourcing_restores_shell_options(self):
         result, _ = self.run_script(sourced=True)
         self.assertEqual(result.returncode, 0, result.stderr)
