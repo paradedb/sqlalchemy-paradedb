@@ -10,11 +10,11 @@ def test_vector_diagnostic_sql():
     for function in ("vector_info", "vector_config", "vector_estimator_info"):
         getattr(diagnostics, "paradedb_" + function)(engine, "search_idx", "embedding")
         connection.exec_driver_sql.assert_called_with(
-            f"SELECT * FROM paradedb.{function}(%s::regclass, %s::text)",
+            f"SELECT * FROM pdb.{function}(%s::regclass, %s::text)",
             ("search_idx", "embedding"),
         )
     diagnostics.paradedb_vector_estimator_info(engine, "search_idx", "embedding", [[0.1, 0.2]])
     connection.exec_driver_sql.assert_called_with(
-        "SELECT * FROM paradedb.vector_estimator_info(%s::regclass, %s::text, %s::pdb.vector[])",
+        "SELECT * FROM pdb.vector_estimator_info(%s::regclass, %s::text, %s::pdb.vector[])",
         ("search_idx", "embedding", ["[0.1,0.2]"]),
     )

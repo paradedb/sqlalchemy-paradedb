@@ -536,7 +536,7 @@ def test_create_sql_generation_with_all_vector_options():
         with_options=VectorIndexOptions(
             training_sample_ratio=0.01,
             target_leaf_size=32,
-            partition_by=["id"],
+            partition_by=["embedding"],
             target_segment_count=8,
             quantization=[1, 4],
         ),
@@ -545,7 +545,7 @@ def test_create_sql_generation_with_all_vector_options():
     assert ops.sql[-1] == (
         'CREATE INDEX "items_search_idx" ON "items" '
         "USING paradedb (id, embedding pdb.vector_cosine_ops) "
-        "WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='id', target_segment_count=8, quantization='[1,4]')"
+        "WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='embedding', target_segment_count=8, quantization='[1,4]')"
     )
 
 

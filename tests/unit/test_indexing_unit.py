@@ -577,7 +577,7 @@ def test_vector_index_options_compile():
             **VectorIndexOptions(
                 training_sample_ratio=0.01,
                 target_leaf_size=32,
-                partition_by=["id"],
+                partition_by=["embedding"],
                 target_segment_count=8,
                 quantization=[1, 4],
             ),
@@ -586,7 +586,7 @@ def test_vector_index_options_compile():
     assert (
         _sql(CreateIndex(idx).compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
         == """\
-CREATE INDEX products_vector_options_idx ON products USING paradedb (id, embedding pdb.vector_cosine_ops) WITH (training_sample_ratio = 0.01, target_leaf_size = 32, partition_by = 'id', target_segment_count = 8, quantization = '[1,4]')"""
+CREATE INDEX products_vector_options_idx ON products USING paradedb (id, embedding pdb.vector_cosine_ops) WITH (training_sample_ratio = 0.01, target_leaf_size = 32, partition_by = 'embedding', target_segment_count = 8, quantization = '[1,4]')"""
     )
     validate_paradedb_index(idx)
 

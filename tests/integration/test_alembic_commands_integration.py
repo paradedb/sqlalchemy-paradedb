@@ -119,7 +119,7 @@ def test_alembic_command_autogenerate_upgrade_and_downgrade_paradedb_index(engin
             conn.execute(text(f'CREATE SCHEMA "{_AUTOGEN_SCHEMA}"'))
             conn.execute(
                 text(
-                    f"CALL paradedb.create_paradedb_test_table(schema_name => '{_AUTOGEN_SCHEMA}', table_name => 'mock_items')"
+                    f"CALL pdb.create_paradedb_test_table(schema_name => '{_AUTOGEN_SCHEMA}', table_name => 'mock_items')"
                 )
             )
 
@@ -194,7 +194,7 @@ def test_alembic_command_autogenerate_changed_paradedb_index(engine, alembic_con
             conn.execute(text(f'CREATE SCHEMA "{_CHANGED_SCHEMA}"'))
             conn.execute(
                 text(
-                    f"CALL paradedb.create_paradedb_test_table(schema_name => '{_CHANGED_SCHEMA}', table_name => 'mock_items')"
+                    f"CALL pdb.create_paradedb_test_table(schema_name => '{_CHANGED_SCHEMA}', table_name => 'mock_items')"
                 )
             )
             conn.execute(
