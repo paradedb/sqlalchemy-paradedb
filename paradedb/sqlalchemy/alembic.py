@@ -357,62 +357,34 @@ def _normalize_paradedb_expression(expr: str) -> str:
     # pdb.vector_l2_ops is the default opclass, so Postgres omits it from indexdef.
     normalized = _DEFAULT_VECTOR_OPCLASS_RE.sub("", expr)
     normalized = re.sub(r"\s+pdb\.(vector_(?:cosine|ip)_ops)\s*$", r" \1", normalized)
-    # Normalize only SQL syntax. Whitespace, quotes and casts can be part of a regex.
-    parts = re.split(r"('(?:''|[^'])*')", normalized)
-    for i in range(0, len(parts), 2):
-        part = "".join(parts[i].split()).replace('"', "").replace("::text", "")
-        part = _strip_non_pdb_qualifiers(part)
-        parts[i] = re.sub(r"\(([a-zA-Z_][a-zA-Z_0-9]*)\)(?=::pdb\.)", r"\1", part)
-    return "".join(parts)
+    return _normalize_sql(normalized, predicate=False)
 
 
-def _strip_non_pdb_qualifiers(expr: str) -> str:
-    """Strip relation qualifiers outside SQL string literals.
-
-    Preserves tokenizer namespaces like ``pdb.simple`` and leaves quoted literal
-    content untouched (for example regex patterns like ``'run.*'``).
-    """
-    out: list[str] = []
-    i = 0
-    in_single = False
-    while i < len(expr):
-        ch = expr[i]
-
-        if ch == "'":
-            out.append(ch)
-            # Escaped quote inside a string literal: ''.
-            if in_single and i + 1 < len(expr) and expr[i + 1] == "'":
-                out.append("'")
-                i += 2
-                continue
-            in_single = not in_single
-            i += 1
+def _normalize_sql(sql: str, *, predicate: bool) -> str:
+    """Normalize syntax without changing string literals or case-sensitive identifiers."""
+    parts = re.split(r"""('(?:''|[^'])*'|"(?:[^"]|"")*"\.?)""", sql)
+    for i, part in enumerate(parts):
+        if part.startswith("'"):
             continue
-
-        if not in_single and (ch.isalpha() or ch == "_"):
-            j = i + 1
-            while j < len(expr) and (expr[j].isalnum() or expr[j] == "_"):
-                j += 1
-
-            token = expr[i:j]
-            if j < len(expr) and expr[j] == ".":
-                if token.lower() != "pdb":
-                    # Drop relation-like qualifier prefixes, e.g. public.products.
-                    i = j + 1
-                    continue
-                out.append(token)
-                out.append(".")
-                i = j + 1
-                continue
-
-            out.append(token)
-            i = j
+        if part.startswith('"'):
+            # PostgreSQL parenthesizes the column before a tokenizer cast.
+            if not predicate and parts[i - 1].endswith("(") and parts[i + 1].startswith(")::pdb."):
+                parts[i - 1] = parts[i - 1][:-1]
+                parts[i + 1] = parts[i + 1][1:]
+            if part.endswith("."):
+                parts[i] = "pdb." if part == '"pdb".' else ""
+            elif re.fullmatch(r'"[a-z_][a-z0-9_]*"', part):
+                parts[i] = part[1:-1]
             continue
-
-        out.append(ch)
-        i += 1
-
-    return "".join(out)
+        part = re.sub(r"\b(?!pdb\.)[a-zA-Z_]\w*\.", "", part, flags=re.IGNORECASE)
+        part = part.replace("::text", "")
+        if predicate:
+            part = re.sub(r"\s+", " ", part.lower())
+        else:
+            part = "".join(part.split())
+            part = re.sub(r"\(([a-zA-Z_][a-zA-Z_0-9]*)\)(?=::pdb\.)", r"\1", part)
+        parts[i] = part
+    return "".join(parts).strip()
 
 
 def _normalized_expression_list(expressions: list[str]) -> list[str]:
@@ -420,28 +392,7 @@ def _normalized_expression_list(expressions: list[str]) -> list[str]:
 
 
 def _normalize_where(clause: str | None) -> str | None:
-    """Normalize a WHERE clause for comparison.
-
-    Strips double-quoted identifiers, collapses whitespace, lowercases
-    non-literal text, removes ``::text`` casts, and strips relation qualifiers.
-    Single-quoted string literals are preserved as-is.
-    """
-    if clause is None:
-        return None
-    # Split on single-quoted literals, normalize only the non-literal parts.
-    parts = re.split(r"('(?:''|[^'])*')", clause)
-    normalized_parts: list[str] = []
-    for i, part in enumerate(parts):
-        if i % 2 == 1:
-            # Inside single quotes — preserve exactly.
-            normalized_parts.append(part)
-        else:
-            p = part.replace('"', "")
-            p = re.sub(r"\s+", " ", p)
-            p = p.lower()
-            p = p.replace("::text", "")
-            normalized_parts.append(p)
-    return _strip_non_pdb_qualifiers("".join(normalized_parts).strip())
+    return _normalize_sql(clause, predicate=True) if clause is not None else None
 
 
 def _with_option_values_equal(db_value: object, meta_value: object) -> bool:

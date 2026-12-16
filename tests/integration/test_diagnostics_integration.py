@@ -115,13 +115,9 @@ def test_paradedb_verify_all_indexes_no_match_pattern_returns_empty(
 
 
 def test_paradedb_verify_all_indexes_with_schema_pattern(engine: Engine) -> None:
-    rows = paradedb_verify_all_indexes(engine, schema_pattern="public")
-    assert isinstance(rows, list)
-
-
-def test_paradedb_verify_all_indexes_with_sample_rate(engine: Engine) -> None:
-    rows = paradedb_verify_all_indexes(engine, sample_rate=0.5)
-    assert isinstance(rows, list)
+    rows = paradedb_verify_all_indexes(engine, schema_pattern="public", sample_rate=0.5)
+    assert any(row["indexname"] == _INDEX_NAME for row in rows)
+    assert paradedb_verify_all_indexes(engine, schema_pattern="zzz_no_such_schema_zzz") == []
 
 
 def test_quantized_vector_diagnostics(engine: Engine):
