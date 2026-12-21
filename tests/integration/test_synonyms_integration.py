@@ -8,7 +8,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from conftest import MockItem, explain_plan_json, walk_plan_nodes
-from paradedb import paradedb_synonym_expansion
+from paradedb import paradedb_explain, paradedb_synonym_expansion
 from paradedb.sqlalchemy import search
 
 
@@ -84,6 +84,9 @@ def test_expand_with_synonym_index(synonym_session):
     match_all = select(MockItem.id).where(
         search.match_all(MockItem.description, search.expand("leather couch", ShopSynonym.rule))
     )
+    plan = paradedb_explain(synonym_session, match_any)
+    assert "Synonyms: shop_synonyms_idx" in plan
+    assert "cost=" not in plan
     for stmt in (match_any, match_all):
         assert _synonym_indexes(synonym_session, stmt) == ["shop_synonyms_idx"]
         assert list(synonym_session.scalars(stmt)) == [24]

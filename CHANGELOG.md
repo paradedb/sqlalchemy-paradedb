@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-20
+
+### Added
+
+- Inspect a query plan without running the query with `paradedb_explain(session, stmt)`.
+
 ## [0.21.0] - 2026-12-20
 
 ### Added
@@ -185,6 +191,7 @@ All notable changes to this project will be documented in this file. The format 
 - CI workflow for lint, typing, unit, and integration checks.
 - Example scripts for quickstart, facets, autocomplete, MLT, hybrid RRF, and RAG retrieval.
 
+[0.22.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.18.0...v0.19.0

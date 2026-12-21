@@ -5,12 +5,13 @@ from __future__ import annotations
 from datetime import datetime
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import column, select, table, text
 from sqlalchemy.engine import Engine
 
 from paradedb.sqlalchemy.diagnostics import (
     paradedb_index_created_at,
     paradedb_index_segments,
+    paradedb_explain,
     paradedb_indexes,
     paradedb_vector_config,
     paradedb_vector_estimator_info,
@@ -23,6 +24,18 @@ pytestmark = pytest.mark.integration
 
 # The index set up in conftest.py that these tests rely on.
 _INDEX_NAME = "products_search_idx"
+
+
+def test_explain_uses_current_connection_and_expanding_parameters(engine: Engine) -> None:
+    items = table("plan_items", column("name"))
+    stmt = select(items).where(items.c.name.in_(["O'Brien", "50%"]))
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TEMP TABLE plan_items (name text) ON COMMIT DROP"))
+        plan = paradedb_explain(conn, stmt)
+    assert "plan_items" in plan
+    assert "O''Brien" in plan
+    assert "50%" in plan
+
 
 # ---------------------------------------------------------------------------
 # paradedb_indexes

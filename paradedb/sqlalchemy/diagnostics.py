@@ -4,7 +4,29 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy.engine import Engine
+from sqlalchemy import ClauseElement, Executable
+from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import Session
+from sqlalchemy.sql.selectable import SelectBase
+from sqlalchemy.sql.compiler import SQLCompiler
+
+
+class _Explain(Executable, ClauseElement):
+    inherit_cache = False
+
+    def __init__(self, statement: SelectBase) -> None:
+        self.statement = statement
+
+
+@compiles(_Explain, "postgresql")
+def _compile_explain(element: _Explain, compiler: SQLCompiler, **kwargs: Any) -> str:
+    return "EXPLAIN (COSTS OFF) " + compiler.process(element.statement, **kwargs)
+
+
+def paradedb_explain(session: Session | Connection, statement: SelectBase) -> str:
+    """Return the PostgreSQL plan without executing the query."""
+    return "\n".join(session.execute(_Explain(statement)).scalars())
 
 
 def _exec_and_collect(conn, sql: str, params: list[Any]) -> list[dict[str, Any]]:
