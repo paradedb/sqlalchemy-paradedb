@@ -1,5 +1,6 @@
 from . import sqlalchemy
 from .sqlalchemy.diagnostics import (
+    paradedb_index_created_at,
     paradedb_index_segments,
     paradedb_indexes,
     paradedb_synonym_expansion,
@@ -58,6 +59,7 @@ __all__ = [
     "match_any",
     "more_like_this",
     "parse",
+    "paradedb_index_created_at",
     "paradedb_index_segments",
     "paradedb_indexes",
     "paradedb_synonym_expansion",

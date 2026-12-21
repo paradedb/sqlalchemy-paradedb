@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from paradedb.sqlalchemy.diagnostics import (
+    paradedb_index_created_at,
     paradedb_index_segments,
     paradedb_indexes,
     paradedb_vector_config,
@@ -30,6 +33,12 @@ def test_paradedb_indexes_includes_products_index(engine: Engine) -> None:
     rows = paradedb_indexes(engine)
     names = [row["indexname"] for row in rows]
     assert _INDEX_NAME in names, f"Expected {_INDEX_NAME!r} in {names}"
+
+
+def test_paradedb_index_created_at(engine: Engine) -> None:
+    created_at = paradedb_index_created_at(engine, _INDEX_NAME)
+    assert isinstance(created_at, datetime)
+    assert created_at.tzinfo is not None
 
 
 # ---------------------------------------------------------------------------
