@@ -10,7 +10,8 @@ import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from alembic.operations.ops import UpgradeOps
-from sqlalchemy import Boolean, Column, Index, Integer, MetaData, String, Table, Text, text
+from sqlalchemy import Boolean, Column, DateTime, Index, Integer, MetaData, String, Table, Text, func, text
+from sqlalchemy.dialects.postgresql import INT4RANGE, JSONB
 from unittest.mock import MagicMock
 
 import paradedb.sqlalchemy.alembic as pdb_alembic  # noqa: F401  Ensure op registration
@@ -777,6 +778,9 @@ def _mock_items_metadata(**with_options) -> MetaData:
         Column("rating", Integer),
         Column("in_stock", Boolean),
         Column("embedding", Vector(8)),
+        Column("created_at", DateTime),
+        Column("weight_range", INT4RANGE),
+        Column("metadata", JSONB),
     )
     Index(
         "mock_items_search_idx",
@@ -785,7 +789,14 @@ def _mock_items_metadata(**with_options) -> MetaData:
         ParadeDBField(items.c.category),
         ParadeDBField(items.c.rating),
         ParadeDBField(items.c.in_stock),
+        ParadeDBField(items.c.created_at),
+        ParadeDBField(items.c.weight_range),
         VectorField(items.c.embedding),
+        ParadeDBField(items.c.metadata, tokenizer=tokenizer.unicode_words(options={"columnar": True})),
+        ParadeDBField(items.c.description, tokenizer=tokenizer.simple(options={"alias": "description_simple"})),
+        ParadeDBField(
+            func.lower(items.c.description), tokenizer=tokenizer.literal(options={"alias": "literal_description"})
+        ),
         postgresql_using="paradedb",
         postgresql_with=with_options,
     )

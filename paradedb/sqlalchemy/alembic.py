@@ -368,7 +368,7 @@ def _normalize_sql(sql: str, *, predicate: bool) -> str:
             continue
         if part.startswith('"'):
             # PostgreSQL parenthesizes the column before a tokenizer cast.
-            if not predicate and parts[i - 1].endswith("(") and parts[i + 1].startswith(")::pdb."):
+            if not predicate and re.search(r"(?<![\w$])\($", parts[i - 1]) and parts[i + 1].startswith(")::pdb."):
                 parts[i - 1] = parts[i - 1][:-1]
                 parts[i + 1] = parts[i + 1][1:]
             if part.endswith("."):
@@ -382,7 +382,8 @@ def _normalize_sql(sql: str, *, predicate: bool) -> str:
             part = re.sub(r"\s+", " ", part.lower())
         else:
             part = "".join(part.split())
-            part = re.sub(r"\(([a-zA-Z_][a-zA-Z_0-9]*)\)(?=::pdb\.)", r"\1", part)
+            # Strip the wrapper around a column or unary call, never the call's own parentheses.
+            part = re.sub(r"(?<![\w$])\(([a-zA-Z_]\w*(?:\([a-zA-Z_]\w*\))?)\)(?=::pdb\.)", r"\1", part)
         parts[i] = part
     return "".join(parts).strip()
 

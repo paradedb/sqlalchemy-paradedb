@@ -398,6 +398,13 @@ def test_normalize_preserves_regex_literals(pattern):
     assert pdb_alembic._normalize_paradedb_expression(expression) == f"description::pdb.regex_pattern('{pattern}')"
 
 
+def test_normalize_tokenizer_cast_preserves_function_calls():
+    normalize = pdb_alembic._normalize_paradedb_expression
+    assert normalize("(lower(description))::pdb.literal") == normalize("lower(description)::pdb.literal")
+    assert normalize("lower(description)::pdb.literal") != normalize("lowerdescription::pdb.literal")
+    assert normalize('lower("Description")::pdb.literal') == 'lower("Description")::pdb.literal'
+
+
 def test_normalize_paradedb_expression_keeps_dotted_literal_content():
     expr = "(description)::pdb.regex_pattern('run.*')"
     normalized = pdb_alembic._normalize_paradedb_expression(expr)

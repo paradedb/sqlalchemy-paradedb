@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Read the creation time of an index with `paradedb_index_created_at`. Older indexes may return a null timestamp.
+- Match a set of numeric values with `search.term_set`.
+
+### Fixed
+
+- Avoid rebuilding unchanged indexes on expressions such as `lower(description)` during Alembic autogeneration.
+
 ## [0.20.0] - 2026-12-15
 
 ### Changed

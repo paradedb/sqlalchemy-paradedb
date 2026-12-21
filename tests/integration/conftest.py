@@ -149,7 +149,19 @@ def assert_uses_paradedb_scan(session: Session, stmt, *, index_name: str = "prod
     assert_plan_uses_paradedb_scan(plan, index_name=index_name)
 
 
-MOCK_ITEMS_INDEX_EXPRESSIONS = ["id", "description", "category", "rating", "in_stock", "embedding pdb.vector_l2_ops"]
+MOCK_ITEMS_INDEX_EXPRESSIONS = [
+    "id",
+    "description",
+    "category",
+    "rating",
+    "in_stock",
+    "created_at",
+    "weight_range",
+    "embedding pdb.vector_l2_ops",
+    "(metadata::pdb.unicode_words('columnar=true'))",
+    "(description::pdb.simple('alias=description_simple'))",
+    "(lower(description)::pdb.literal('alias=literal_description'))",
+]
 
 
 def create_mock_items_index(conn, options_sql: str = "") -> None:

@@ -200,6 +200,12 @@ def phrase(
     return field.operate(_PHRASE, _to_search_value(value))
 
 
+def term_set(field: ColumnElement, values: Sequence[int | float]) -> ColumnElement[bool]:
+    """Match a numeric field against any of the supplied values."""
+    require_non_empty_sequence(values, field_name="values")
+    return field.operate(_QUERY, func.pdb.term_set(array(values)))
+
+
 def regex(
     field: ColumnElement,
     pattern: _TextClause,

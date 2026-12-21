@@ -46,6 +46,12 @@ def test_match_any_or_semantics(mock_session):
     assert ids == RUNNING_OR_WIRELESS_IDS
 
 
+def test_match_any_field_alias(mock_session):
+    field = pdb.alias(MockItem.description, "description_simple")
+    stmt = select(MockItem.id).where(search.match_any(field, "running"))
+    assert _ids(mock_session, stmt) == RUNNING_IDS
+
+
 def test_match_any_custom_tokenizer(mock_session):
     """tokenize() uses explicit query tokenization."""
     stmt_default = select(MockItem.id).where(search.match_any(MockItem.description, "running shoes"))
@@ -145,6 +151,16 @@ def test_regex_match(mock_session):
     assert_uses_paradedb_scan(mock_session, regex_stmt, index_name="mock_items_search_idx")
     regex_ids = _ids(mock_session, regex_stmt)
     assert regex_ids == RUNNING_IDS
+
+
+def test_numeric_term_set(mock_session):
+    ratings = [2, 4]
+    stmt = select(MockItem.id)
+    actual = stmt.where(search.term_set(MockItem.rating, ratings))
+    expected = stmt.where(MockItem.rating.in_(ratings))
+    assert _ids(mock_session, actual) == _ids(mock_session, expected)
+    with pytest.raises(InvalidArgumentError):
+        search.term_set(MockItem.rating, [])
 
 
 def test_regex_boost_preserves_matches(mock_session):

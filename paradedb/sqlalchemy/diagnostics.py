@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.engine import Engine
@@ -17,6 +18,12 @@ def paradedb_indexes(engine: Engine) -> list[dict[str, Any]]:
     """Return metadata for all ParadeDB indexes from ``pdb.indexes()``."""
     with engine.connect() as conn:
         return _exec_and_collect(conn, "SELECT * FROM pdb.indexes()", [])
+
+
+def paradedb_index_created_at(engine: Engine, index: str) -> datetime | None:
+    """Return the index creation time, if recorded."""
+    with engine.connect() as conn:
+        return conn.exec_driver_sql("SELECT pdb.index_created_at(%s::regclass)", (index,)).scalar_one()
 
 
 def paradedb_index_segments(engine: Engine, index: str) -> list[dict[str, Any]]:
@@ -105,6 +112,7 @@ def paradedb_verify_all_indexes(
 
 
 __all__ = [
+    "paradedb_index_created_at",
     "paradedb_index_segments",
     "paradedb_indexes",
     "paradedb_synonym_expansion",
