@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-20
+
 ### Added
 
 - Read the creation time of an index with `paradedb_index_created_at`. Older indexes may return a null timestamp.
@@ -183,6 +185,7 @@ All notable changes to this project will be documented in this file. The format 
 - CI workflow for lint, typing, unit, and integration checks.
 - Example scripts for quickstart, facets, autocomplete, MLT, hybrid RRF, and RAG retrieval.
 
+[0.21.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/paradedb/sqlalchemy-paradedb/compare/v0.17.0...v0.18.0
