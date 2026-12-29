@@ -64,6 +64,10 @@ def _render_config_value(value: Any) -> str:
     raise InvalidArgumentError(f"Unsupported tokenizer named arg type: {type(value).__name__}")
 
 
+def json_dynamic(first_rule: str, *rules: str) -> Tokenizer:
+    return Tokenizer("json_dynamic", positional_args=(first_rule, *rules))
+
+
 def unicode_words(*, options: Mapping[str, Any] | None = None) -> Tokenizer:
     return Tokenizer("unicode_words", options=options)
 
