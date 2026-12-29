@@ -203,3 +203,19 @@ def test_all_tokenizers(session, expected: str, tokenizer: Tokenizer) -> None:
 FROM products
 WHERE products.description &&& 'running shoes'::{expected} ORDER BY products.id"""
     )
+
+
+def test_dismax_matches_either_field(session):
+    stmt = (
+        select(Product.id)
+        .where(
+            search.dismax(
+                search.match_any(Product.description, "wireless"),
+                search.match_any(Product.category, "footwear"),
+                tie_breaker=0.2,
+            )
+        )
+        .order_by(Product.id)
+    )
+    assert_uses_paradedb_scan(session, stmt)
+    assert list(session.scalars(stmt)) == [1, 2, 3, 4]

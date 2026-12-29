@@ -5,7 +5,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import Text, cast, func, literal, literal_column, select
+from sqlalchemy import Text, cast, func, literal, literal_column, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.sql import coercions, operators, roles, visitors
 from sqlalchemy.sql.elements import BindParameter, ClauseElement, ColumnElement
@@ -67,6 +67,15 @@ def _to_search_value(value: _SearchValue) -> ClauseElement:
     if not value:
         raise InvalidArgumentError("value must contain at least one token")
     return _text_array(value)
+
+
+def dismax(
+    first: ColumnElement[bool], second: ColumnElement[bool], *others: ColumnElement[bool], tie_breaker: float = 0
+) -> ColumnElement[bool]:
+    tie = float(tie_breaker)
+    if not 0 <= tie <= 1:
+        raise InvalidArgumentError("Expected a tie breaker between 0 and 1")
+    return PDBCast(or_(first, second, *others).self_group(), "dismax", (tie,))
 
 
 def boost(value: _SearchValue, factor: float) -> ClauseElement:
