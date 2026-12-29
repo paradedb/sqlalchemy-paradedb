@@ -45,9 +45,7 @@ The official [SQLAlchemy](https://www.sqlalchemy.org/) integration for ParadeDB.
 | Python               | 3.11+     |
 | SQLAlchemy           | 2.1+      |
 | PostgreSQL           | 15+       |
-| ParadeDB / pg_search | 0.28.1+   |
-
-Disjunction max (`pdb.dismax`) and dynamic JSON indexing (`pdb.json_dynamic`) require ParadeDB 0.28.5 or later.
+| ParadeDB / pg_search | 0.28.5+   |
 
 ## Contributing
 
